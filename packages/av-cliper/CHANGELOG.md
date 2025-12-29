@@ -1,5 +1,12 @@
 # @webav/av-cliper
 
+## 1.2.8
+
+### Patch Changes
+
+- 697fc57: fix: maybe throw Error when splitAudioSampleByTime
+  - @webav/internal-utils@1.2.8
+
 ## 1.2.7
 
 ### Patch Changes
