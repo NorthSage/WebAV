@@ -1,0 +1,30 @@
+import react from '@vitejs/plugin-react';
+import path from 'path';
+import { defineConfig } from 'vite';
+
+// https://vitejs.dev/config/
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@webav/av-cliper': path.resolve(__dirname, '../av-cliper/src/index.ts'),
+      '@webav/av-canvas': path.resolve(__dirname, '../av-canvas/src/index.ts'),
+      '@webav/av-recorder': path.resolve(
+        __dirname,
+        '../av-recorder/src/index.ts',
+      ),
+    },
+  },
+  server: {
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+    },
+    fs: {
+      allow: ['../../'],
+    },
+  },
+  optimizeDeps: {
+    exclude: ['@webav/av-cliper', '@webav/av-canvas'],
+  },
+});

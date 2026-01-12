@@ -202,3 +202,13 @@ test('compatible with incomplete audio codec string mp4a.40', async () => {
   expect(spy).not.toHaveBeenCalled();
   spy.mockRestore();
 });
+
+test('split at exactly the end / last sample', async () => {
+  const clip = new MP4Clip((await fetch(mp4_123)).body!);
+  await clip.ready;
+  // Previously this would throw "Not found video sample by time"
+  const [pre, post] = await clip.split(clip.meta.duration);
+  expect(pre.meta.duration).toBe(clip.meta.duration);
+  expect(post.meta.duration).toBe(0);
+  clip.destroy();
+});
