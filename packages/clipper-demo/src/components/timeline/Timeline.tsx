@@ -5,6 +5,7 @@ import { TimelineSegment, TimelineTrack } from './types';
 interface TimelineProps {
   tracks: TimelineTrack[];
   currentTime: number;
+  selectionTime?: number;
   duration: number;
   pixelsPerSecond: number;
   onSeek: (time: number) => void;
@@ -19,6 +20,7 @@ interface TimelineProps {
 export const Timeline: React.FC<TimelineProps> = ({
   tracks,
   currentTime,
+  selectionTime,
   duration,
   pixelsPerSecond,
   onSeek,
@@ -34,7 +36,7 @@ export const Timeline: React.FC<TimelineProps> = ({
   const handleTimelineClick = (e: React.MouseEvent) => {
     // Only seek if clicking the header/ruler
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left - 100; // Subtract header width
+    const x = e.clientX - rect.left - 7; // Rect accounts for margin, -7 for observed offset
     if (x >= 0) {
       const time = x / pixelsPerSecond;
       onSeek(Math.max(0, time));
@@ -114,6 +116,40 @@ export const Timeline: React.FC<TimelineProps> = ({
             {currentTime.toFixed(2)}s
           </div>
         </div>
+
+        {/* Selection/Edit Cursor (Blue) */}
+        {selectionTime !== undefined && (
+          <div
+            style={{
+              position: 'absolute',
+              left: `${selectionTime * pixelsPerSecond}px`,
+              top: 0,
+              bottom: 0,
+              width: '2px',
+              background: '#007bff', // Blue
+              zIndex: 99,
+              pointerEvents: 'none',
+              opacity: 0.8,
+            }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                bottom: '100%',
+                left: '-50%',
+                transform: 'translateX(-2px)',
+                background: '#007bff',
+                color: 'white',
+                fontSize: '10px',
+                padding: '2px 4px',
+                borderRadius: '2px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {selectionTime.toFixed(2)}s
+            </div>
+          </div>
+        )}
       </div>
 
       <div
@@ -139,6 +175,22 @@ export const Timeline: React.FC<TimelineProps> = ({
             pointerEvents: 'none',
           }}
         />
+
+        {/* Selection Line extending down (Blue) */}
+        {selectionTime !== undefined && (
+          <div
+            style={{
+              position: 'absolute',
+              left: `${100 + selectionTime * pixelsPerSecond}px`,
+              top: 0,
+              bottom: 0,
+              width: '1px',
+              background: 'rgba(0, 123, 255, 0.3)',
+              zIndex: 89,
+              pointerEvents: 'none',
+            }}
+          />
+        )}
 
         {tracks.map((track) => (
           <Track

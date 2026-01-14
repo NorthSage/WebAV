@@ -10,6 +10,7 @@ import { TimelineSegment, TimelineTrack } from './components/timeline/types';
 export default function TimelineApp() {
   const [draggedAsset, setDraggedAsset] = useState<Asset | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
+  const [selectionTime, setSelectionTime] = useState(0);
   const [aspectRatio, setAspectRatio] = useState(16 / 9);
   const [pixelsPerSecond, setPixelsPerSecond] = useState(50);
   const [contextMenu, setContextMenu] = useState<{
@@ -66,9 +67,7 @@ export default function TimelineApp() {
       console.log('WebAV Canvas Initialized', width, height);
 
       avCanvasRef.current.on('timeupdate', (time) => {
-        if (isPlaying) {
-          setCurrentTime(time / 1e6);
-        }
+        setCurrentTime(time / 1e6);
       });
 
       // Need to re-sync because new canvas is empty
@@ -382,10 +381,16 @@ export default function TimelineApp() {
     });
   };
 
-  const handleSeek = (time: number) => {
+  const handleSeek = async (time: number) => {
     setCurrentTime(time);
-    // If paused, force preview?
-    // Not easy in WebAV without hacking, assume playhead moves.
+    setSelectionTime(time);
+    if (avCanvasRef.current) {
+      // Force preview update
+      // Check if previewFrame exists on instance (it should in WebAV)
+      if (typeof (avCanvasRef.current as any).previewFrame === 'function') {
+        (avCanvasRef.current as any).previewFrame(time * 1e6);
+      }
+    }
   };
 
   const handleUpdateSegment = (updatedSeg: TimelineSegment) => {
@@ -542,7 +547,19 @@ export default function TimelineApp() {
     if (isPlaying) {
       avCanvasRef.current.pause();
     } else {
-      avCanvasRef.current.play({ start: currentTime * 1e6 });
+      const maxDur =
+        tracks.length > 0
+          ? Math.max(
+              ...tracks
+                .flatMap((t) => t.segments)
+                .map((s) => s.start + s.duration),
+              0,
+            )
+          : 60;
+      avCanvasRef.current.play({
+        start: currentTime * 1e6,
+        end: (maxDur + 1) * 1e6,
+      });
     }
     setIsPlaying(!isPlaying);
   };
@@ -719,6 +736,7 @@ export default function TimelineApp() {
             <Timeline
               tracks={tracks}
               currentTime={currentTime}
+              selectionTime={selectionTime}
               duration={60}
               pixelsPerSecond={pixelsPerSecond}
               onSeek={handleSeek}
