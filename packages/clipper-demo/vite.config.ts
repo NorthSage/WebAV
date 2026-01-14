@@ -35,6 +35,7 @@ export default defineConfig({
         fps_stretcher: path.resolve(__dirname, 'fps_stretcher.html'),
         timeline: path.resolve(__dirname, 'timeline.html'),
         hud_overlay: path.resolve(__dirname, 'hud_overlay.html'),
+        overlay_playground: path.resolve(__dirname, 'overlay_playground.html'),
       },
     },
   },
