@@ -79,6 +79,7 @@ export class MP4Clip implements IClip {
     height: 0,
     audioSampleRate: 0,
     audioChanCount: 0,
+    fps: 0,
   };
 
   get meta() {
@@ -501,6 +502,7 @@ function genMeta(
     height: 0,
     audioSampleRate: 0,
     audioChanCount: 0,
+    fps: 0,
   };
   if (decoderConf.video != null && videoSamples.length > 0) {
     meta.width = decoderConf.video.codedWidth ?? 0;
@@ -509,6 +511,13 @@ function genMeta(
     const normalizedRotation = (Math.round(rotationDeg / 90) * 90 + 360) % 360;
     if (normalizedRotation === 90 || normalizedRotation === 270) {
       [meta.width, meta.height] = [meta.height, meta.width];
+    }
+
+    const avgDuration =
+      videoSamples.reduce((acc, s) => acc + s.duration, 0) /
+      videoSamples.length;
+    if (avgDuration > 0) {
+      meta.fps = 1e6 / avgDuration;
     }
   }
   if (decoderConf.audio != null && audioSamples.length > 0) {

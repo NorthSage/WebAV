@@ -27,4 +27,14 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['@webav/av-cliper', '@webav/av-canvas'],
   },
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        multiplier: path.resolve(__dirname, 'multiplier.html'),
+        fps_stretcher: path.resolve(__dirname, 'fps_stretcher.html'),
+        timeline: path.resolve(__dirname, 'timeline.html'),
+      },
+    },
+  },
 });

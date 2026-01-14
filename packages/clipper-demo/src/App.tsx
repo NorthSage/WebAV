@@ -185,6 +185,12 @@ export default function App() {
   return (
     <div className="container">
       <h1>Simple WebAV Video Editor</h1>
+      <div style={{ marginBottom: '20px' }}>
+        <a href="/fps_stretcher.html" style={{ marginRight: '15px' }}>
+          Go to FPS Stretcher Tool
+        </a>
+        <a href="/multiplier.html">Go to Multiplier Tool</a>
+      </div>
 
       <div className="controls">
         <input type="file" accept="video/mp4" onChange={handleFileChange} />
