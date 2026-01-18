@@ -1,20 +1,22 @@
 import { AVCanvas } from '@webav/av-canvas';
 import { IClip, ImgClip, MP4Clip, VisibleSprite } from '@webav/av-cliper';
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export default function OverlayPlaygroundApp() {
   const [mode, setMode] = useState<'svg' | 'canvas'>('svg');
   const [code, setCode] = useState<string>('');
   const [isPlaying, setIsPlaying] = useState(false);
   const [aspectRatio, setAspectRatio] = useState<'16:9' | '9:16'>('16:9');
+  const [file, setFile] = useState<File | null>(null);
+  const [videoLoaded, setVideoLoaded] = useState(false);
+  const [status, setStatus] = useState('');
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const avCanvasRef = useRef<AVCanvas | null>(null);
   const videoSpriteRef = useRef<VisibleSprite | null>(null);
   const overlaySpriteRef = useRef<VisibleSprite | null>(null);
   const videoDurationRef = useRef<number>(10e6); // Default 10s
-  const rafIdRef = useRef<number | null>(null);
-  const hiddenCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sourceClipRef = useRef<MP4Clip | null>(null);
 
   // Default SVG template
   const defaultSvg = `<svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
@@ -54,41 +56,64 @@ for (let i = 0; i < drops.length; i++) {
   }, [mode]);
 
   useEffect(() => {
-    initAVCanvas();
     return () => {
       avCanvasRef.current?.destroy();
-      if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
     };
   }, []);
 
-  const initAVCanvas = async () => {
+  const initCanvas = (width: number, height: number) => {
     if (!canvasRef.current) return;
     if (avCanvasRef.current) avCanvasRef.current.destroy();
 
+    canvasRef.current.innerHTML = '';
     const avCvs = new AVCanvas(canvasRef.current, {
-      width: 1920,
-      height: 1080,
+      width,
+      height,
       bgColor: '#000',
     });
     avCanvasRef.current = avCvs;
+  };
 
-    try {
-      const response = await fetch('/test.mp4');
-      const blob = await response.blob();
-      const clip = new MP4Clip(blob.stream());
-      const meta = await clip.ready;
-      videoDurationRef.current = meta.duration;
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const f = e.target.files[0];
+      setFile(f);
+      setStatus('Loading video...');
+      setVideoLoaded(false);
+      setIsPlaying(false);
 
-      const sprite = new VisibleSprite(clip);
-      videoSpriteRef.current = sprite;
-      // Force video to fill the canvas
-      sprite.rect.w = 1920;
-      sprite.rect.h = 1080;
-      await avCvs.addSprite(sprite);
-      avCvs.play({ start: 0 });
-      setIsPlaying(true);
-    } catch (e) {
-      console.error('Failed to load base video', e);
+      // Clear old overlay
+      overlaySpriteRef.current = null;
+      videoSpriteRef.current = null;
+
+      try {
+        const clip = new MP4Clip(f.stream());
+        const meta = await clip.ready;
+        sourceClipRef.current = clip;
+        videoDurationRef.current = meta.duration;
+
+        // Initialize canvas with video dimensions
+        initCanvas(meta.width, meta.height);
+
+        // Create sprite but don't play yet
+        const sprite = new VisibleSprite(await clip.clone());
+        await sprite.ready;
+        videoSpriteRef.current = sprite;
+
+        // Force video to fill canvas
+        sprite.rect.w = meta.width;
+        sprite.rect.h = meta.height;
+
+        await avCanvasRef.current!.addSprite(sprite);
+
+        setVideoLoaded(true);
+        setStatus(
+          `Video loaded (${(meta.duration / 1e6).toFixed(2)}s). Ready to render overlay and play.`,
+        );
+      } catch (err) {
+        console.error('Failed to load video', err);
+        setStatus('Error loading video: ' + (err as Error).message);
+      }
     }
   };
 
@@ -124,9 +149,10 @@ for (let i = 0; i < drops.length; i++) {
       overlaySpriteRef.current = sprite;
 
       URL.revokeObjectURL(url);
+      setStatus('Overlay rendered! Press Play to preview.');
     } catch (e) {
       console.error('Render SVG failed', e);
-      alert('Error rendering SVG: ' + (e as Error).message);
+      setStatus('Error rendering SVG: ' + (e as Error).message);
     }
   };
 
@@ -139,19 +165,14 @@ for (let i = 0; i < drops.length; i++) {
       overlaySpriteRef.current = null;
     }
 
-    // We don't need a hidden canvas or RAF loop anymore for IClip approach
-    // But we might want a temp canvas to validate the code first?
-    // For now, let's wrap it directly in CustomCanvasClip
-
     class CustomCanvasClip implements IClip {
       ready: Promise<{ width: number; height: number; duration: number }>;
       meta = { width: 1920, height: 1080, duration: 10e6 };
       #userFunc: Function;
-      #state: any = {}; // Persistent state for user code
+      #state: any = {};
 
       constructor(code: string, duration: number) {
         this.meta.duration = duration;
-        // Function signature: (ctx, width, height, time, state)
         this.#userFunc = new Function(
           'ctx',
           'width',
@@ -164,14 +185,11 @@ for (let i = 0; i < drops.length; i++) {
       }
 
       async tick(time: number) {
-        // Create a new OffscreenCanvas for this frame
-        // Optimization: Could reuse canvas if IClip is stateful and valid
         const cvs = new OffscreenCanvas(this.meta.width, this.meta.height);
         const ctx = cvs.getContext('2d');
         if (!ctx) return { audio: [], state: 'success' as const };
 
         try {
-          // Convert microsecond time to seconds for user convenience
           const tSec = time / 1e6;
           this.#userFunc(
             ctx,
@@ -182,7 +200,6 @@ for (let i = 0; i < drops.length; i++) {
           );
         } catch (e) {
           console.error('Runtime error in CustomCanvasClip:', e);
-          // Draw error on canvas?
         }
 
         return {
@@ -209,14 +226,20 @@ for (let i = 0; i < drops.length; i++) {
 
       await avCanvasRef.current.addSprite(sprite);
       overlaySpriteRef.current = sprite;
+      setStatus('Canvas overlay rendered! Press Play to preview.');
     } catch (e) {
       console.error('Render Canvas failed', e);
-      alert('Error rendering Canvas: ' + (e as Error).message);
+      setStatus('Error rendering Canvas: ' + (e as Error).message);
     }
   };
 
   const handleRender = async () => {
+    if (!videoLoaded) {
+      setStatus('Please upload a video first.');
+      return;
+    }
     console.log('Render triggered for mode:', mode);
+    setStatus('Rendering overlay...');
     if (mode === 'svg') {
       await renderSvg(code);
     } else {
@@ -225,36 +248,104 @@ for (let i = 0; i < drops.length; i++) {
   };
 
   const togglePlay = () => {
-    if (!avCanvasRef.current) return;
+    if (!avCanvasRef.current || !videoLoaded) return;
     if (isPlaying) {
       avCanvasRef.current.pause();
+      setStatus('Paused.');
     } else {
-      // @ts-ignore - time exists at runtime but might be missing in type definition
-      avCanvasRef.current.play({ start: avCanvasRef.current.time });
+      // Play from beginning or current position
+      avCanvasRef.current.play({ start: 0 });
+      setStatus('Playing...');
     }
     setIsPlaying(!isPlaying);
   };
 
   const handleExport = async () => {
-    if (!avCanvasRef.current) return;
+    if (!avCanvasRef.current || !videoLoaded) {
+      setStatus('Please upload a video first.');
+      return;
+    }
+
+    // Pause playback before export
+    if (isPlaying) {
+      avCanvasRef.current.pause();
+      setIsPlaying(false);
+    }
+
+    setStatus('Exporting video... This may take a while.');
+
     try {
       const combinator = await avCanvasRef.current.createCombinator();
       const stream = combinator.output();
       const response = new Response(stream);
       const blob = await response.blob();
+
+      if (blob.size === 0) {
+        throw new Error('Generated file is empty');
+      }
+
+      // Create blob with explicit MP4 MIME type
       const mp4Blob = new Blob([blob], { type: 'video/mp4' });
       console.log('Exporting Blob:', mp4Blob.size, mp4Blob.type);
+
+      const fileName = `overlay-export-${Date.now()}.mp4`;
+
+      // Try using File System Access API for proper filename control
+      if ('showSaveFilePicker' in window) {
+        try {
+          const handle = await (window as any).showSaveFilePicker({
+            suggestedName: fileName,
+            types: [
+              {
+                description: 'MP4 Video',
+                accept: { 'video/mp4': ['.mp4'] },
+              },
+            ],
+          });
+          const writable = await handle.createWritable();
+          await writable.write(mp4Blob);
+          await writable.close();
+          setStatus(
+            `Export complete! (${(mp4Blob.size / 1024 / 1024).toFixed(2)} MB)`,
+          );
+          return;
+        } catch (fsErr) {
+          // User cancelled or API failed, fall through to fallback
+          if ((fsErr as Error).name === 'AbortError') {
+            setStatus('Export cancelled.');
+            return;
+          }
+          console.warn('File System Access API failed, using fallback:', fsErr);
+        }
+      }
+
+      // Fallback: Use object URL with download attribute
       const url = URL.createObjectURL(mp4Blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `overlay-export-${Date.now()}.mp4`;
+      a.download = fileName;
+      // Force download by setting target
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.style.display = 'none';
       document.body.appendChild(a);
+
+      // Use a small delay to ensure the link is ready
+      await new Promise((resolve) => setTimeout(resolve, 100));
       a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+
+      // Clean up after a delay to allow download to start
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 1000);
+
+      setStatus(
+        `Export complete! (${(mp4Blob.size / 1024 / 1024).toFixed(2)} MB) - Check your downloads folder.`,
+      );
     } catch (err) {
       console.error('Export failed', err);
-      alert('Export failed: ' + (err as Error).message);
+      setStatus('Export failed: ' + (err as Error).message);
     }
   };
 
@@ -301,6 +392,55 @@ for (let i = 0; i < drops.length; i++) {
           </select>
         </div>
 
+        {/* File Upload */}
+        <div
+          style={{
+            marginBottom: '15px',
+            padding: '10px',
+            background: '#333',
+            borderRadius: '4px',
+          }}
+        >
+          <label
+            style={{
+              display: 'block',
+              marginBottom: '8px',
+              fontWeight: 'bold',
+            }}
+          >
+            1. Select Video
+          </label>
+          <input
+            type="file"
+            accept="video/mp4"
+            onChange={handleFileChange}
+            style={{ color: '#fff' }}
+          />
+          {file && (
+            <div style={{ marginTop: '5px', fontSize: '12px', color: '#888' }}>
+              Loaded: {file.name}
+            </div>
+          )}
+        </div>
+
+        {/* Status */}
+        {status && (
+          <div
+            style={{
+              padding: '10px',
+              marginBottom: '10px',
+              background: '#2a4a2a',
+              borderRadius: '4px',
+              fontSize: '14px',
+            }}
+          >
+            {status}
+          </div>
+        )}
+
+        <label style={{ marginBottom: '5px', fontWeight: 'bold' }}>
+          2. Edit Overlay Code
+        </label>
         <textarea
           value={code}
           onChange={(e) => setCode(e.target.value)}
@@ -320,16 +460,17 @@ for (let i = 0; i < drops.length; i++) {
         <div style={{ marginTop: '10px' }}>
           <button
             onClick={handleRender}
+            disabled={!videoLoaded}
             style={{
               padding: '10px 20px',
-              background: '#007acc',
+              background: videoLoaded ? '#007acc' : '#555',
               color: 'white',
               border: 'none',
-              cursor: 'pointer',
+              cursor: videoLoaded ? 'pointer' : 'not-allowed',
               fontWeight: 'bold',
             }}
           >
-            Render Preview
+            3. Render Preview
           </button>
         </div>
       </div>
@@ -342,28 +483,55 @@ for (let i = 0; i < drops.length; i++) {
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          justifyContent: 'center',
+          justifyContent: 'flex-start',
           background: '#000',
+          overflow: 'hidden',
+          minWidth: 0,
         }}
       >
-        <div style={{ marginBottom: '10px', display: 'flex', gap: '10px' }}>
+        <div
+          style={{
+            marginBottom: '10px',
+            display: 'flex',
+            gap: '10px',
+            flexShrink: 0,
+            zIndex: 10,
+          }}
+        >
           <button
-            onClick={() =>
-              setAspectRatio(aspectRatio === '16:9' ? '9:16' : '16:9')
-            }
+            onClick={togglePlay}
+            disabled={!videoLoaded}
+            style={{
+              background: videoLoaded ? '#4CAF50' : '#555',
+              color: 'white',
+              border: 'none',
+              padding: '8px 16px',
+              cursor: videoLoaded ? 'pointer' : 'not-allowed',
+            }}
           >
-            Aspect: {aspectRatio}
+            {isPlaying ? 'Pause' : '4. Play'}
           </button>
-          <button onClick={togglePlay}>{isPlaying ? 'Pause' : 'Play'}</button>
-          <button onClick={handleExport}>Export Video</button>
+          <button
+            onClick={handleExport}
+            disabled={!videoLoaded}
+            style={{
+              background: videoLoaded ? '#FF9800' : '#555',
+              color: 'white',
+              border: 'none',
+              padding: '8px 16px',
+              cursor: videoLoaded ? 'pointer' : 'not-allowed',
+            }}
+          >
+            5. Export Video
+          </button>
         </div>
 
         <div
           ref={canvasRef}
           style={{
-            width: aspectRatio === '16:9' ? '100%' : 'auto',
-            height: aspectRatio === '9:16' ? '80%' : 'auto',
-            aspectRatio: aspectRatio.replace(':', '/'),
+            flexShrink: 0,
+            maxWidth: '100%',
+            maxHeight: 'calc(100vh - 100px)',
             background: '#222',
             border: '1px solid #444',
           }}
