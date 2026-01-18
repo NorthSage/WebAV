@@ -242,11 +242,15 @@ for (let i = 0; i < drops.length; i++) {
       const stream = combinator.output();
       const response = new Response(stream);
       const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
+      const mp4Blob = new Blob([blob], { type: 'video/mp4' });
+      console.log('Exporting Blob:', mp4Blob.size, mp4Blob.type);
+      const url = URL.createObjectURL(mp4Blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `overlay-export-${Date.now()}.mp4`;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error('Export failed', err);
