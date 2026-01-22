@@ -36,6 +36,10 @@ export default defineConfig({
         timeline: path.resolve(__dirname, 'timeline.html'),
         hud_overlay: path.resolve(__dirname, 'hud_overlay.html'),
         overlay_playground: path.resolve(__dirname, 'overlay_playground.html'),
+        mask_overlay_playground: path.resolve(
+          __dirname,
+          'mask_overlay_playground.html',
+        ),
       },
     },
   },
