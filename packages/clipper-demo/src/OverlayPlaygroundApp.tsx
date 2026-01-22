@@ -16,6 +16,8 @@ export default function OverlayPlaygroundApp() {
   const videoSpriteRef = useRef<VisibleSprite | null>(null);
   const overlaySpriteRef = useRef<VisibleSprite | null>(null);
   const videoDurationRef = useRef<number>(10e6); // Default 10s
+  const videoWidthRef = useRef<number>(1920); // Store actual video width
+  const videoHeightRef = useRef<number>(1080); // Store actual video height
   const sourceClipRef = useRef<MP4Clip | null>(null);
 
   // Default SVG template
@@ -91,6 +93,8 @@ for (let i = 0; i < drops.length; i++) {
         const meta = await clip.ready;
         sourceClipRef.current = clip;
         videoDurationRef.current = meta.duration;
+        videoWidthRef.current = meta.width;
+        videoHeightRef.current = meta.height;
 
         // Initialize canvas with video dimensions
         initCanvas(meta.width, meta.height);
@@ -165,14 +169,23 @@ for (let i = 0; i < drops.length; i++) {
       overlaySpriteRef.current = null;
     }
 
+    // Get actual video dimensions from refs
+    const canvasWidth = videoWidthRef.current;
+    const canvasHeight = videoHeightRef.current;
+
     class CustomCanvasClip implements IClip {
       ready: Promise<{ width: number; height: number; duration: number }>;
-      meta = { width: 1920, height: 1080, duration: 10e6 };
+      meta: { width: number; height: number; duration: number };
       #userFunc: Function;
       #state: any = {};
 
-      constructor(code: string, duration: number) {
-        this.meta.duration = duration;
+      constructor(
+        code: string,
+        duration: number,
+        width: number,
+        height: number,
+      ) {
+        this.meta = { width, height, duration };
         this.#userFunc = new Function(
           'ctx',
           'width',
@@ -210,14 +223,24 @@ for (let i = 0; i < drops.length; i++) {
       }
 
       async clone() {
-        return new CustomCanvasClip(jsCode, this.meta.duration) as this;
+        return new CustomCanvasClip(
+          jsCode,
+          this.meta.duration,
+          this.meta.width,
+          this.meta.height,
+        ) as this;
       }
 
       destroy() {}
     }
 
     try {
-      const clip = new CustomCanvasClip(jsCode, videoDurationRef.current);
+      const clip = new CustomCanvasClip(
+        jsCode,
+        videoDurationRef.current,
+        canvasWidth,
+        canvasHeight,
+      );
       await clip.ready;
 
       const sprite = new VisibleSprite(clip);
