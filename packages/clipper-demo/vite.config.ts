@@ -40,6 +40,10 @@ export default defineConfig({
           __dirname,
           'mask_overlay_playground.html',
         ),
+        mask_overlay_playground_v4: path.resolve(
+          __dirname,
+          'mask_overlay_playground_v4.html',
+        ),
       },
     },
   },
