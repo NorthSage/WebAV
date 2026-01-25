@@ -34,6 +34,7 @@ export default defineConfig({
         multiplier: path.resolve(__dirname, 'multiplier.html'),
         fps_stretcher: path.resolve(__dirname, 'fps_stretcher.html'),
         timeline: path.resolve(__dirname, 'timeline.html'),
+        timeline_v2: path.resolve(__dirname, 'timeline_v2.html'),
         hud_overlay: path.resolve(__dirname, 'hud_overlay.html'),
         overlay_playground: path.resolve(__dirname, 'overlay_playground.html'),
         mask_overlay_playground: path.resolve(

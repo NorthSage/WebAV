@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fal-ai/client": "^1.8.4",
     "@webav/av-canvas": "workspace:*",
     "@webav/av-cliper": "workspace:*",
     "@webav/av-recorder": "workspace:*",
