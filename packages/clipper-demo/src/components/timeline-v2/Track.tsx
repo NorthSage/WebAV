@@ -39,7 +39,9 @@ export const Track: React.FC<TrackProps> = ({
 
     if (segmentId && onMoveSegment) {
       const offset = parseFloat(offsetStr) || 0;
-      onMoveSegment(segmentId, track.id, time - offset);
+      // Ensure time - offset is also >= 0
+      const adjustedTime = Math.max(0, time - offset);
+      onMoveSegment(segmentId, track.id, adjustedTime);
     } else {
       onDropAsset(track.id, time);
     }
@@ -53,35 +55,39 @@ export const Track: React.FC<TrackProps> = ({
         borderBottom: '1px solid #444',
         position: 'relative',
         background: '#2a2a2a',
-        width: '100%', // Should ideally interact with scroll container width
-        minWidth: '100%',
+        display: 'flex', // Use flex for proper alignment
       }}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
+      {/* Track Header - Sticky within parent's scroll context */}
       <div
         style={{
-          position: 'absolute',
+          position: 'sticky',
           left: 0,
-          top: 0,
-          bottom: 0,
           width: '100px',
+          minWidth: '100px',
+          flexShrink: 0,
           background: '#333',
-          zIndex: 10,
+          zIndex: 20,
           display: 'flex',
           alignItems: 'center',
           paddingLeft: '10px',
           color: '#ccc',
           fontSize: '0.8em',
           borderRight: '1px solid #555',
+          overflow: 'hidden', // Prevent text overflow
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
         }}
       >
         {track.name}
       </div>
 
+      {/* Track Content - Segments go here */}
       <div
         className="track-content"
-        style={{ marginLeft: '100px', position: 'relative', height: '100%' }}
+        style={{ position: 'relative', height: '100%', flex: 1 }}
       >
         {track.segments.map((seg) => (
           <Segment

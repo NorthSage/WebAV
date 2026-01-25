@@ -58,6 +58,9 @@ export const TimelineOverlayModal: React.FC<TimelineOverlayModalProps> = ({
 
   // Editor State
   const [code, setCode] = useState(initialCode || DEFAULT_CODE);
+  const [showLumaMask, setShowLumaMask] = useState(false);
+  const [previewTime, setPreviewTime] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [maskUrl, setMaskUrl] = useState<string | null>(initialMaskUrl || null);
   const [config, setConfig] = useState<MaskConfig>(
     initialConfig || {
@@ -79,6 +82,7 @@ export const TimelineOverlayModal: React.FC<TimelineOverlayModalProps> = ({
   const canvasRef = useRef<HTMLDivElement>(null);
   const avCanvasRef = useRef<AVCanvas | null>(null);
   const previewSpriteRef = useRef<VisibleSprite | null>(null);
+  const bgSpriteRef = useRef<VisibleSprite | null>(null);
 
   // --- ACTIONS ---
 
@@ -91,7 +95,7 @@ export const TimelineOverlayModal: React.FC<TimelineOverlayModalProps> = ({
 
       // 1. Upload
       setStep('uploading');
-      setStatusMsg('Uploading video to Fal AI...');
+      setStatusMsg('Generating mask...');
       let videoUrl = asset.url; // Use URL if available (e.g. public URL)
 
       if (asset.file) {
@@ -102,7 +106,7 @@ export const TimelineOverlayModal: React.FC<TimelineOverlayModalProps> = ({
 
       // 2. Inference
       setStep('processing');
-      setStatusMsg('Generating segmentation mask (SAM 3)...');
+      setStatusMsg('Processing video...');
       const generatedMaskUrl = await generateMask(videoUrl, prompt);
 
       setMaskUrl(generatedMaskUrl);
@@ -136,19 +140,27 @@ export const TimelineOverlayModal: React.FC<TimelineOverlayModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, maskUrl]);
 
-  // Update preview when code or config changes
-  useEffect(() => {
-    if (step === 'editor' && avCanvasRef.current) {
-      updatePreviewLayer();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, config]);
+  // NOTE: Removed auto-update on code/config changes to prevent layer duplication
+  // Preview only updates on initial load and when user clicks "Apply Changes"
 
   const initPreview = async () => {
     if (!canvasRef.current || !maskUrl) return;
 
-    // Cleanup
-    if (avCanvasRef.current) avCanvasRef.current.destroy();
+    // Reset time
+    setPreviewTime(0);
+
+    // Cleanup old canvas and sprites
+    previewSpriteRef.current = null;
+    bgSpriteRef.current = null;
+
+    if (avCanvasRef.current) {
+      try {
+        avCanvasRef.current.destroy();
+      } catch (e) {
+        console.warn('Destroy error', e);
+      }
+      avCanvasRef.current = null;
+    }
 
     const width = asset.width || 1280;
     const height = asset.height || 720;
@@ -174,15 +186,19 @@ export const TimelineOverlayModal: React.FC<TimelineOverlayModalProps> = ({
 
       await sourceClip.ready;
 
-      // Add Background
+      // Add Background - Track it for cleanup
       const bgSprite = new VisibleSprite(await sourceClip.clone());
+      bgSprite.zIndex = 0;
       await avCanvasRef.current.addSprite(bgSprite);
+      bgSpriteRef.current = bgSprite;
 
       // Initial Overlay Render
       await updatePreviewLayer();
 
-      // Auto-play loop
-      avCanvasRef.current.play({ start: 0, end: 10e6 });
+      // Listen to time updates for slider
+      avCanvasRef.current.on('timeupdate', (t) => {
+        setPreviewTime(t / 1e6);
+      });
     } catch (e) {
       console.error('Preview Init Failed', e);
     }
@@ -191,36 +207,68 @@ export const TimelineOverlayModal: React.FC<TimelineOverlayModalProps> = ({
   const updatePreviewLayer = async () => {
     if (!avCanvasRef.current || !maskUrl) return;
 
-    // Remove old sprite
+    // Remove old sprite - robust cleanup
     if (previewSpriteRef.current) {
-      avCanvasRef.current.removeSprite(previewSpriteRef.current);
+      try {
+        avCanvasRef.current.removeSprite(previewSpriteRef.current);
+      } catch (e) {
+        console.warn('Could not remove old overlay sprite', e);
+      }
       previewSpriteRef.current = null;
     }
 
     try {
-      // Create Compositing Clip
-      // Note: In a real app we might want to cache the mask blob instead of fetching every time
+      // Load mask clip (cache in real app)
       const resp = await fetch(maskUrl);
       const blob = await resp.blob();
       const maskClip = new MP4Clip(blob.stream());
       await maskClip.ready;
 
-      const compClip = new AdvancedCompositingClip(
-        maskClip,
-        code,
-        config,
-        10e6, // Preview duration
-        asset.width || 1280,
-        asset.height || 720,
-      );
-      await compClip.ready;
+      let sprite: VisibleSprite;
 
-      const sprite = new VisibleSprite(compClip);
+      if (showLumaMask) {
+        // Show Mask Only
+        sprite = new VisibleSprite(maskClip);
+      } else {
+        // Composite
+        const compClip = new AdvancedCompositingClip(
+          maskClip,
+          code,
+          config,
+          10e6, // Preview duration
+          asset.width || 1280,
+          asset.height || 720,
+        );
+        await compClip.ready;
+        sprite = new VisibleSprite(compClip);
+      }
+
       sprite.zIndex = 10;
       await avCanvasRef.current.addSprite(sprite);
       previewSpriteRef.current = sprite;
     } catch (e) {
       console.error('Overlay Update Failed', e);
+    }
+  };
+
+  const togglePlay = () => {
+    if (!avCanvasRef.current) return;
+    if (isPlaying) {
+      avCanvasRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      avCanvasRef.current.play({ start: previewTime * 1e6, end: 10e6 });
+      setIsPlaying(true);
+    }
+  };
+
+  const handleSeek = (t: number) => {
+    setPreviewTime(t);
+    if (avCanvasRef.current) {
+      // Force preview
+      if (typeof (avCanvasRef.current as any).previewFrame === 'function') {
+        (avCanvasRef.current as any).previewFrame(t * 1e6);
+      }
     }
   };
 
@@ -349,12 +397,52 @@ export const TimelineOverlayModal: React.FC<TimelineOverlayModalProps> = ({
             <div
               ref={canvasRef}
               style={{
-                width: '100%',
-                aspectRatio: '16/9',
-                background: '#000',
+                // Fit within the pane, preserving aspect ratio of the ASSET
+                aspectRatio: `${asset.width || 1280}/${asset.height || 720}`,
                 maxHeight: '60vh',
+                maxWidth: '100%',
+                height: 'auto',
+                width: 'auto',
+                background: '#000',
+                margin: '0 auto',
+                boxShadow: '0 0 10px rgba(0,0,0,0.3)',
               }}
             />
+
+            {/* Timeline Controls */}
+            <div
+              style={{
+                marginTop: '10px',
+                display: 'flex',
+                gap: '10px',
+                alignItems: 'center',
+              }}
+            >
+              <button onClick={togglePlay} style={styles.secondaryBtn}>
+                {isPlaying ? 'Pause' : 'Play'}
+              </button>
+              <button
+                onClick={updatePreviewLayer}
+                style={{
+                  ...styles.secondaryBtn,
+                  background: '#4CAF50',
+                  color: 'white',
+                  fontWeight: 'bold',
+                }}
+              >
+                Apply Changes
+              </button>
+              <input
+                type="range"
+                min="0"
+                max="10"
+                step="0.1"
+                value={previewTime}
+                onChange={(e) => handleSeek(parseFloat(e.target.value))}
+                style={{ flex: 1 }}
+              />
+              <span>{previewTime.toFixed(1)}s</span>
+            </div>
 
             {/* Quick Controls */}
             <div style={styles.controls}>
@@ -385,6 +473,14 @@ export const TimelineOverlayModal: React.FC<TimelineOverlayModalProps> = ({
                     }))
                   }
                 />
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showLumaMask}
+                  onChange={(e) => setShowLumaMask(e.target.checked)}
+                />
+                Show Luma Mask
               </label>
             </div>
           </div>

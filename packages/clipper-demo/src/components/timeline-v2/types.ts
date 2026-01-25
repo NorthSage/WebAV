@@ -24,6 +24,8 @@ export interface TimelineSegment {
     overlayCode: string;
     config: MaskConfig;
   };
+  // Grouping for Locking
+  groupId?: string;
 }
 
 export interface TimelineTrack {
