@@ -70,8 +70,11 @@ export default function TimelineApp() {
         avCanvasRef.current.destroy();
       }
 
-      const width = canvasContainerRef.current.clientWidth;
-      const height = canvasContainerRef.current.clientHeight;
+      const rawWidth = canvasContainerRef.current.clientWidth;
+      const rawHeight = canvasContainerRef.current.clientHeight;
+      // Ensure even dimensions for H264 encoding compatibility
+      const width = Math.floor(rawWidth / 2) * 2;
+      const height = Math.floor(rawHeight / 2) * 2;
 
       avCanvasRef.current = new AVCanvas(canvasContainerRef.current, {
         width: width,
