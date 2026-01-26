@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import './analog/theme.css';
 import { TimelineSegment } from './types';
 
 interface SegmentProps {
@@ -41,15 +42,6 @@ export const Segment: React.FC<SegmentProps> = ({
         const newDuration = Math.max(0.1, initialDuration + deltaTime);
         onUpdate({ duration: newDuration });
       } else if (type === 'left') {
-        // Trimming start means we move start time AND increase assetStart
-        // (if we are maintaining end point, this changes duration.
-        // If we are just moving the start handle of the clip on timeline,
-        // usually we change start time and duration, keeping assetStart same?
-        // Or are we trimming the content?
-        // Let's assume standard trim: moving left edge changes start time and duration.
-        // Moving left edge to the right: start increases, duration decreases.
-        // Moving left edge to the left: start decreases, duration increases.
-
         const newStart = Math.min(
           initialStart + initialDuration - 0.1,
           initialStart + deltaTime,
@@ -72,41 +64,61 @@ export const Segment: React.FC<SegmentProps> = ({
     window.addEventListener('mouseup', handleMouseUp);
   };
 
+  // Styles based on "Tactile Industrial" reference
+  // .clip { background: #2a2a35; border: 1px solid #444; color: #aaa; box-shadow... }
+  // .clip.selected { border-color: white; background: #444450; color: #fff; box-shadow: ... }
+
+  const baseStyle: React.CSSProperties = {
+    position: 'absolute',
+    left: `${segment.start * pixelsPerSecond}px`,
+    width: `${segment.duration * pixelsPerSecond}px`,
+    height: '90%',
+    top: '5%',
+    borderRadius: '4px',
+    overflow: 'hidden',
+    fontSize: '10px',
+    fontFamily: "'Inter', sans-serif",
+    padding: '0 10px',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    whiteSpace: 'nowrap',
+    transition: 'all 0.1s',
+    zIndex: isSelected ? 10 : 1,
+  };
+
+  const normalStyle: React.CSSProperties = {
+    background: '#2a2a35',
+    border: '1px solid #444',
+    color: '#aaa',
+    boxShadow: '2px 2px 5px rgba(0,0,0,0.3)',
+  };
+
+  const selectedStyle: React.CSSProperties = {
+    background: '#444450',
+    borderColor: 'var(--indicator-select)',
+    color: '#fff',
+    boxShadow:
+      '0 0 12px rgba(255, 255, 255, 0.4), inset 0 0 5px rgba(255, 255, 255, 0.1)',
+  };
+
   return (
     <div
       style={{
-        position: 'absolute',
-        left: `${segment.start * pixelsPerSecond}px`,
-        width: `${segment.duration * pixelsPerSecond}px`,
-        height: '90%',
-        top: '5%',
-        background: isSelected
-          ? '#ff9800'
-          : segment.trackId.startsWith('v')
-            ? '#4CAF50'
-            : '#2196F3',
-        borderRadius: '4px',
-        overflow: 'hidden',
-        color: 'white',
-        fontSize: '0.7em',
-        padding: '2px',
-        cursor: 'pointer',
-        boxShadow: isSelected ? '0 0 0 2px white' : '0 1px 3px rgba(0,0,0,0.3)',
-        border: '1px solid rgba(0,0,0,0.2)',
+        ...baseStyle,
+        ...(isSelected ? selectedStyle : normalStyle),
       }}
       draggable
       onDragStart={(e) => {
         e.dataTransfer.setData('segmentId', segment.id);
-        // Calculate click offset in seconds
         const rect = e.currentTarget.getBoundingClientRect();
         const clickX = e.clientX - rect.left;
-        const offsetTime = clickX / pixelsPerSecond; // Use pixelsPerSecond here
+        const offsetTime = clickX / pixelsPerSecond;
         e.dataTransfer.setData('dragOffset', offsetTime.toFixed(4));
         e.stopPropagation();
       }}
       onContextMenu={(e) => onContextMenu(e, segment.id)}
       onMouseDown={(e) => {
-        // Just select, don't preventDefault so drag still works
         onSelect(segment.id);
         e.stopPropagation();
       }}
@@ -115,10 +127,9 @@ export const Segment: React.FC<SegmentProps> = ({
       <div
         style={{
           pointerEvents: 'none',
-          padding: '0 4px',
-          whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
+          flex: 1,
         }}
       >
         {segment.asset.name}
@@ -133,7 +144,8 @@ export const Segment: React.FC<SegmentProps> = ({
           bottom: 0,
           width: '10px',
           cursor: 'ew-resize',
-          background: 'rgba(0,0,0,0.1)',
+          background: 'transparent',
+          zIndex: 2,
         }}
         onMouseDown={(e) => handleMouseDown(e, 'left')}
       />
@@ -147,7 +159,8 @@ export const Segment: React.FC<SegmentProps> = ({
           bottom: 0,
           width: '10px',
           cursor: 'ew-resize',
-          background: 'rgba(0,0,0,0.1)',
+          background: 'transparent',
+          zIndex: 2,
         }}
         onMouseDown={(e) => handleMouseDown(e, 'right')}
       />

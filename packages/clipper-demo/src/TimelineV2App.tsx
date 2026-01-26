@@ -1,24 +1,343 @@
-// Timeline App - WebAV Demo
+// Timeline App - WebAV Demo (Analog Console Edition)
 import { AVCanvas } from '@webav/av-canvas';
 import { ImgClip, MP4Clip, VisibleSprite } from '@webav/av-cliper';
 import React, { useEffect, useRef, useState } from 'react';
 import { AdvancedCompositingClip } from './components/timeline-v2/AdvancedCompositingClip';
+import './components/timeline-v2/analog/theme.css';
 import { Asset, AssetLibrary } from './components/timeline-v2/AssetLibrary';
 import { Timeline } from './components/timeline-v2/Timeline';
 import { TimelineOverlayModal } from './components/timeline-v2/TimelineOverlayModal';
 import { TransformOverlay } from './components/timeline-v2/TransformOverlay';
 import { TimelineSegment, TimelineTrack } from './components/timeline-v2/types';
 
+// ============== ANALOG-STYLED SUB-COMPONENTS ==============
+
+// Project Setup Modal
+const ProjectSetupModal: React.FC<{
+  projectTitle: string;
+  setProjectTitle: (t: string) => void;
+  aspectRatio: number;
+  setAspectRatio: (r: number) => void;
+  onStart: () => void;
+}> = ({
+  projectTitle,
+  setProjectTitle,
+  aspectRatio,
+  setAspectRatio,
+  onStart,
+}) => {
+  const aspectOptions = [
+    { label: '16:9 (Widescreen)', value: 16 / 9 },
+    { label: '9:16 (Vertical)', value: 9 / 16 },
+    { label: '1:1 (Square)', value: 1 },
+    { label: '4:3 (Standard)', value: 4 / 3 },
+    { label: '21:9 (Ultrawide)', value: 21 / 9 },
+  ];
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        background: 'rgba(0,0,0,0.9)',
+        zIndex: 2000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <div
+        style={{
+          background: 'var(--bg-panel)',
+          padding: '40px',
+          borderRadius: '8px',
+          border: '1px solid #333',
+          boxShadow:
+            '0 50px 100px rgba(0,0,0,0.8), inset 0 1px 1px rgba(255,255,255,0.1)',
+          width: '400px',
+        }}
+      >
+        <h2
+          style={{
+            fontFamily: "'JetBrains Mono', monospace",
+            color: 'var(--indicator-active)',
+            textShadow: '0 0 10px rgba(255, 157, 0, 0.5)',
+            margin: '0 0 30px 0',
+            textAlign: 'center',
+            fontSize: '18px',
+            letterSpacing: '2px',
+            textTransform: 'uppercase',
+          }}
+        >
+          New Project
+        </h2>
+
+        {/* Project Title */}
+        <div style={{ marginBottom: '20px' }}>
+          <label
+            style={{
+              display: 'block',
+              marginBottom: '8px',
+              fontSize: '10px',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              color: '#888',
+              letterSpacing: '1px',
+              fontFamily: "'JetBrains Mono', monospace",
+            }}
+          >
+            Project Title
+          </label>
+          <input
+            type="text"
+            value={projectTitle}
+            onChange={(e) => setProjectTitle(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '12px 14px',
+              background: '#080808',
+              border: '1px solid #333',
+              borderRadius: '4px',
+              color: 'var(--indicator-active)',
+              fontFamily: "'JetBrains Mono', monospace",
+              fontSize: '14px',
+              boxShadow: 'inset 0 2px 10px rgba(0,0,0,0.5)',
+              outline: 'none',
+            }}
+            onFocus={(e) => {
+              e.target.style.borderColor = '#555';
+            }}
+            onBlur={(e) => {
+              e.target.style.borderColor = '#333';
+            }}
+          />
+        </div>
+
+        {/* Aspect Ratio */}
+        <div style={{ marginBottom: '30px' }}>
+          <label
+            style={{
+              display: 'block',
+              marginBottom: '8px',
+              fontSize: '10px',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              color: '#888',
+              letterSpacing: '1px',
+              fontFamily: "'JetBrains Mono', monospace",
+            }}
+          >
+            Monitor Aspect Ratio
+          </label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            {aspectOptions.map((opt) => (
+              <button
+                key={opt.label}
+                onClick={() => setAspectRatio(opt.value)}
+                style={{
+                  padding: '10px 14px',
+                  background:
+                    aspectRatio === opt.value
+                      ? 'linear-gradient(to bottom, #2e2e30, #222)'
+                      : '#151517',
+                  border: `1px solid ${aspectRatio === opt.value ? 'var(--indicator-layout)' : '#333'}`,
+                  borderRadius: '4px',
+                  color:
+                    aspectRatio === opt.value
+                      ? 'var(--indicator-layout)'
+                      : '#888',
+                  fontFamily: "'JetBrains Mono', monospace",
+                  fontSize: '11px',
+                  cursor: 'pointer',
+                  boxShadow:
+                    aspectRatio === opt.value
+                      ? '0 0 8px rgba(0, 229, 255, 0.3), inset 0 1px 0 rgba(255,255,255,0.1)'
+                      : 'none',
+                  transition: 'all 0.1s',
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Start Button */}
+        <button
+          onClick={onStart}
+          style={{
+            width: '100%',
+            padding: '14px',
+            background: 'linear-gradient(to bottom, #2e2e30, #222)',
+            border: '1px solid #000',
+            borderRadius: '6px',
+            color: 'var(--indicator-video)',
+            fontFamily: "'JetBrains Mono', monospace",
+            fontSize: '12px',
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '2px',
+            cursor: 'pointer',
+            boxShadow:
+              '0 6px 0 #111, 0 10px 20px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1)',
+            transition: 'transform 0.05s, box-shadow 0.05s',
+            textShadow: '0 0 10px rgba(0, 255, 157, 0.5)',
+          }}
+          onMouseDown={(e) => {
+            e.currentTarget.style.transform = 'translateY(4px)';
+            e.currentTarget.style.boxShadow =
+              '0 2px 0 #111, inset 0 2px 5px rgba(0,0,0,0.5)';
+          }}
+          onMouseUp={(e) => {
+            e.currentTarget.style.transform = 'none';
+            e.currentTarget.style.boxShadow =
+              '0 6px 0 #111, 0 10px 20px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1)';
+          }}
+        >
+          Start Editing
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// Collapsible Sidebar
+const Sidebar: React.FC<{
+  collapsed: boolean;
+  onToggle: () => void;
+  onDragStart: (asset: Asset | null) => void;
+  onExport: () => void;
+  isExporting: boolean;
+}> = ({ collapsed, onToggle, onDragStart, onExport, isExporting }) => {
+  return (
+    <div
+      style={{
+        width: collapsed ? '50px' : '240px',
+        background: '#111',
+        borderRight: '1px solid #222',
+        display: 'flex',
+        flexDirection: 'column',
+        transition: 'width 0.2s ease-out',
+        overflow: 'hidden',
+        flexShrink: 0,
+        zIndex: 50,
+        boxShadow: '5px 0 15px rgba(0,0,0,0.5)',
+      }}
+    >
+      {/* Toggle Button */}
+      <div
+        onClick={onToggle}
+        style={{
+          height: '40px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: collapsed ? 'center' : 'flex-end',
+          padding: collapsed ? 0 : '0 15px',
+          borderBottom: '1px solid #222',
+          cursor: 'pointer',
+          color: '#666',
+          transition: 'all 0.2s',
+        }}
+      >
+        {collapsed ? '▸' : '◂ Collapse'}
+      </div>
+
+      {/* Content */}
+      {!collapsed && (
+        <>
+          {/* Menu Items */}
+          <div style={{ padding: '15px' }}>
+            <div
+              style={{
+                fontSize: '10px',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                color: '#555',
+                letterSpacing: '1px',
+                marginBottom: '10px',
+                fontFamily: "'JetBrains Mono', monospace",
+              }}
+            >
+              Actions
+            </div>
+            <button
+              onClick={onExport}
+              disabled={isExporting}
+              style={{
+                width: '100%',
+                padding: '10px',
+                background: isExporting
+                  ? '#222'
+                  : 'linear-gradient(to bottom, #2e2e30, #222)',
+                border: '1px solid #333',
+                borderRadius: '4px',
+                color: isExporting ? '#555' : 'var(--indicator-video)',
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: '11px',
+                cursor: isExporting ? 'not-allowed' : 'pointer',
+                textShadow: isExporting
+                  ? 'none'
+                  : '0 0 5px rgba(0, 255, 157, 0.3)',
+              }}
+            >
+              {isExporting ? 'Exporting...' : '⬇ Export MP4'}
+            </button>
+          </div>
+
+          {/* Assets Section */}
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                padding: '15px',
+                borderTop: '1px solid #222',
+                fontSize: '10px',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                color: '#555',
+                letterSpacing: '1px',
+                fontFamily: "'JetBrains Mono', monospace",
+              }}
+            >
+              Assets
+            </div>
+            <div style={{ flex: 1, overflow: 'auto', padding: '0 15px 15px' }}>
+              <AssetLibrary onDragStart={onDragStart} />
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+// ============== MAIN APP ==============
+
 export default function TimelineApp() {
   // Project Setup State
   const [showProjectSetup, setShowProjectSetup] = useState(true);
   const [projectTitle, setProjectTitle] = useState('Untitled Project');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const [draggedAsset, setDraggedAsset] = useState<Asset | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [selectionTime, setSelectionTime] = useState(0);
   const [aspectRatio, setAspectRatio] = useState(16 / 9);
-  const [pixelsPerSecond, setPixelsPerSecond] = useState(50);
+
+  // Analog State
+  const [pixelsPerSecond, setPixelsPerSecond] = useState(100);
+  const [trackHeight, setTrackHeight] = useState(80);
+  const [monitorScale, setMonitorScale] = useState(100);
+
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -33,7 +352,6 @@ export default function TimelineApp() {
   const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(
     null,
   );
-  // Find selected segment
   const selectedSegment = tracks
     .flatMap((t) => t.segments)
     .find((s) => s.id === selectedSegmentId);
@@ -64,38 +382,50 @@ export default function TimelineApp() {
 
   // Init WebAV - Re-runs if aspect changes
   useEffect(() => {
-    if (canvasContainerRef.current) {
-      // Cleanup old
-      if (avCanvasRef.current) {
-        avCanvasRef.current.destroy();
+    if (showProjectSetup) return; // Don't init until project starts
+
+    // Use setTimeout to ensure DOM has painted and has actual dimensions
+    const timeoutId = setTimeout(() => {
+      if (canvasContainerRef.current) {
+        if (avCanvasRef.current) {
+          avCanvasRef.current.destroy();
+        }
+
+        const rawWidth = canvasContainerRef.current.clientWidth;
+        const rawHeight = canvasContainerRef.current.clientHeight;
+
+        // Ensure we have valid dimensions
+        if (rawWidth === 0 || rawHeight === 0) {
+          console.warn('Canvas container has 0 dimensions, retrying...');
+          return;
+        }
+
+        const width = Math.floor(rawWidth / 2) * 2;
+        const height = Math.floor(rawHeight / 2) * 2;
+
+        avCanvasRef.current = new AVCanvas(canvasContainerRef.current, {
+          width: width,
+          height: height,
+          bgColor: '#000',
+        });
+        console.log('WebAV Canvas Initialized', width, height);
+
+        avCanvasRef.current.on('timeupdate', (time) => {
+          setCurrentTime(time / 1e6);
+        });
+
+        spriteMap.current.clear();
+        syncWebAV();
       }
+    }, 50); // Small delay to ensure layout is complete
 
-      const rawWidth = canvasContainerRef.current.clientWidth;
-      const rawHeight = canvasContainerRef.current.clientHeight;
-      // Ensure even dimensions for H264 encoding compatibility
-      const width = Math.floor(rawWidth / 2) * 2;
-      const height = Math.floor(rawHeight / 2) * 2;
-
-      avCanvasRef.current = new AVCanvas(canvasContainerRef.current, {
-        width: width,
-        height: height,
-        bgColor: '#000',
-      });
-      console.log('WebAV Canvas Initialized', width, height);
-
-      avCanvasRef.current.on('timeupdate', (time) => {
-        setCurrentTime(time / 1e6);
-      });
-
-      // Need to re-sync because new canvas is empty
-      spriteMap.current.clear(); // Clear local map so syncWebAV recreates sprites
-      syncWebAV(); // Trigger sync
-    }
     return () => {
+      clearTimeout(timeoutId);
       avCanvasRef.current?.destroy();
       avCanvasRef.current = null;
     };
-  }, [aspectRatio]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aspectRatio, showProjectSetup]);
 
   // Sync Engine
   useEffect(() => {
@@ -113,7 +443,7 @@ export default function TimelineApp() {
           width: m.width,
           height: m.height,
           duration: m.duration / 1e6,
-          fps: 30, // Placeholder
+          fps: 30,
         });
       } else if (selectedSegment.asset.type === 'video') {
         setSegmentMeta(null);
@@ -139,38 +469,24 @@ export default function TimelineApp() {
           if (!sprite) {
             await createSpriteForSegment(seg);
           } else {
-            // Update existing sprite properties
             const currentVolume = seg.volume !== undefined ? seg.volume : 1;
             const spriteVolume = (sprite as any)._volume ?? 1;
 
             if (Math.abs(currentVolume - spriteVolume) > 0.01) {
-              console.log(
-                'Volume changed, recreating sprite',
-                seg.id,
-                currentVolume,
-              );
               avCanvasRef.current.removeSprite(sprite);
               spriteMap.current.delete(seg.id);
-              // This will trigger recreation in next loop or we can force it?
-              // Actually we need to explicitly call create because 'loop' is synchronous map
-              // Better to just delete and let next sync cycle handle it?
-              // But usually syncWebAV runs once per update.
-              // So we should 'await' creation here?
               await createSpriteForSegment(seg);
-              continue; // Sprite is new, skip update
+              continue;
             }
 
-            // Time
             sprite.time.offset = seg.start * 1e6;
             sprite.time.duration = seg.duration * 1e6;
 
-            // Transforms - MUTATE existing rect using contain-fit scaling
             if (seg.trackId.startsWith('v')) {
               const videoW = seg.asset.width || 1280;
               const videoH = seg.asset.height || 720;
               const s = seg.scale || 1;
 
-              // Recalculate contain-fit (canvas may have resized)
               const canvasW = canvasContainerRef.current?.clientWidth || 640;
               const canvasH = canvasContainerRef.current?.clientHeight || 360;
 
@@ -195,7 +511,6 @@ export default function TimelineApp() {
         }
       }
 
-      // Cleanup removed segments
       for (const [id, sprite] of spriteMap.current.entries()) {
         if (!activeIds.has(id)) {
           avCanvasRef.current.removeSprite(sprite);
@@ -212,20 +527,35 @@ export default function TimelineApp() {
     try {
       let clip;
 
-      // CHECK FOR CUSTOM EFFECTS (V2)
       if (seg.customData) {
+        console.log('[Effect] Creating effect sprite for segment:', seg.id);
+        console.log('[Effect] Mask URL:', seg.customData.maskUrl);
+        console.log('[Effect] Config mode:', seg.customData.config?.mode);
+
         try {
-          // Load Mask
+          console.log('[Effect] Fetching mask...');
           const maskResp = await fetch(seg.customData.maskUrl);
+          if (!maskResp.ok) {
+            throw new Error(
+              `Mask fetch failed: ${maskResp.status} ${maskResp.statusText}`,
+            );
+          }
           const maskBlob = await maskResp.blob();
+          console.log('[Effect] Mask fetched, size:', maskBlob.size);
+
           const maskClip = new MP4Clip(maskBlob.stream());
           await maskClip.ready;
+          console.log('[Effect] Mask clip ready:', maskClip.meta);
 
-          // Load Source (Video Only for now)
           let sourceClip;
           if (seg.asset.file) {
+            console.log(
+              '[Effect] Loading source from file:',
+              seg.asset.file.name,
+            );
             sourceClip = new MP4Clip(seg.asset.file.stream());
           } else if (seg.asset.url) {
+            console.log('[Effect] Loading source from URL:', seg.asset.url);
             const resp = await fetch(seg.asset.url);
             const blob = await resp.blob();
             sourceClip = new MP4Clip(blob.stream());
@@ -233,33 +563,34 @@ export default function TimelineApp() {
 
           if (sourceClip) {
             await sourceClip.ready;
-            // Create Composite
-            // Use base dimensions from source
+            console.log('[Effect] Source clip ready:', sourceClip.meta);
+
             const width = seg.asset.width || 1280;
             const height = seg.asset.height || 720;
 
-            // Note: We create a COMPOSITE clip instead of raw source
             clip = new AdvancedCompositingClip(
               maskClip,
               seg.customData.overlayCode,
               seg.customData.config,
-              sourceClip.meta.duration, // Use source duration
+              sourceClip.meta.duration,
               width,
               height,
             );
+
+            console.log(
+              '[Effect] AdvancedCompositingClip created successfully',
+            );
+          } else {
+            console.error('[Effect] No source clip could be created');
           }
         } catch (e) {
-          console.error('Failed to hydrate custom effect clip', e);
-          // Fallback to normal loading if failed?
+          console.error('[Effect] Failed to create effect clip:', e);
         }
       }
 
       if (!clip) {
-        // 1. Source Clip Creation (Standard)
         if (seg.asset.file) {
           if (seg.asset.type === 'video') {
-            // Handle MP4 constraint roughly
-            // Apply volume if present
             const opts = {
               audio: { volume: seg.volume !== undefined ? seg.volume : 1 },
             };
@@ -269,7 +600,6 @@ export default function TimelineApp() {
             clip = new ImgClip(bmp);
           }
         } else if (seg.asset.url) {
-          // If we are injecting from URL (test mode)
           if (seg.asset.type === 'video') {
             const resp = await fetch(seg.asset.url);
             if (!resp.ok) throw new Error('Fetch failed');
@@ -290,60 +620,49 @@ export default function TimelineApp() {
       if (!clip) return;
       await clip.ready;
 
-      // 2. Trimming Logic
       let activeClip = clip;
       const startMicro = seg.assetStart * 1e6;
 
-      // Trim Front
-      // Note: MP4Clip.split returns [before, after]
       if (startMicro > 0) {
         try {
-          // We keep the 'after' part
           const splitRes = await activeClip.split(startMicro);
           activeClip = splitRes[1];
-          // clean up splitRes[0]?
         } catch (e) {
           console.warn('Split failed', e);
         }
       }
 
-      // Trim End is handled by sprite.time.duration automatically for playback length
-      // But if we want to "cut" the asset, we can split again.
-      // For simple timeline, sprite.time.duration based on seg.duration is usually enough for visual length.
-      // But the 'content' starts at 'offset'.
-
-      // 3. Sprite Creation
       const sprite = new VisibleSprite(activeClip);
       sprite.time.offset = seg.start * 1e6;
       sprite.time.duration = seg.duration * 1e6;
-      // Store volume for comparison
       (sprite as any)._volume = seg.volume !== undefined ? seg.volume : 1;
 
-      // Set zIndex: effects render ABOVE video layers
       if (seg.customData) {
-        sprite.zIndex = 100; // Effect layer - renders on top
+        sprite.zIndex = 100;
+        console.log('[Effect] Sprite created with zIndex:', sprite.zIndex);
       } else {
-        sprite.zIndex = 0; // Regular video/image layer
+        sprite.zIndex = 0;
       }
 
-      // Initial Rect - Scale to FIT WITHIN canvas (object-fit: contain)
-      if (seg.trackId.startsWith('v')) {
+      // Apply rect sizing for video tracks AND effect tracks
+      // Effect tracks start with 'fx_', video tracks start with 'v'
+      const isVisualTrack =
+        seg.trackId.startsWith('v') || seg.trackId.startsWith('fx_');
+
+      if (isVisualTrack) {
         const videoW = seg.asset.width || 1280;
         const videoH = seg.asset.height || 720;
 
-        // Get canvas dimensions
         const canvasW = canvasContainerRef.current?.clientWidth || 640;
         const canvasH = canvasContainerRef.current?.clientHeight || 360;
 
-        // Calculate scale to fit (contain)
         const scaleX = canvasW / videoW;
         const scaleY = canvasH / videoH;
-        const fitScale = Math.min(scaleX, scaleY); // Use smaller to ensure it fits
+        const fitScale = Math.min(scaleX, scaleY);
 
         const fittedW = videoW * fitScale;
         const fittedH = videoH * fitScale;
 
-        // Center the video
         const offsetX = (canvasW - fittedW) / 2;
         const offsetY = (canvasH - fittedH) / 2;
 
@@ -354,7 +673,6 @@ export default function TimelineApp() {
           sprite.rect.h = fittedH * (seg.scale || 1);
         }
 
-        // Store base fit dimensions for later transform calculations
         (sprite as any)._baseFitW = fittedW;
         (sprite as any)._baseFitH = fittedH;
         (sprite as any)._baseOffsetX = offsetX;
@@ -363,6 +681,15 @@ export default function TimelineApp() {
 
       await avCanvasRef.current.addSprite(sprite);
       spriteMap.current.set(seg.id, sprite);
+
+      if (seg.customData) {
+        console.log('[Effect] Sprite added to canvas:', {
+          id: seg.id,
+          zIndex: sprite.zIndex,
+          offset: sprite.time.offset,
+          duration: sprite.time.duration,
+        });
+      }
     } catch (e) {
       console.error('Error creating sprite', e);
     }
@@ -373,25 +700,21 @@ export default function TimelineApp() {
     setTracks((prev) =>
       prev.map((track) => {
         if (track.id === trackId) {
-          // Smart Snapping
           let snapTime = time;
-          let minDist = 0.2; // Threshold
+          let minDist = 0.2;
           let closestSnap = -1;
 
-          // Candidate: 0
           if (Math.abs(time - 0) < minDist) {
             minDist = Math.abs(time - 0);
             closestSnap = 0;
           }
 
-          // Candidate: Segment ends
           for (const s of track.segments) {
             const end = s.start + s.duration;
             if (Math.abs(time - end) < minDist) {
               minDist = Math.abs(time - end);
               closestSnap = end;
             }
-            // Also snap to start of others?
             if (Math.abs(time - s.start) < minDist) {
               minDist = Math.abs(time - s.start);
               closestSnap = s.start;
@@ -429,7 +752,6 @@ export default function TimelineApp() {
     newStart: number,
   ) => {
     setTracks((prev) => {
-      // 1. Find the primary segment being moved
       let primarySegment: TimelineSegment | undefined;
       for (const t of prev) {
         const found = t.segments.find((s) => s.id === segmentId);
@@ -441,11 +763,6 @@ export default function TimelineApp() {
 
       if (!primarySegment) return prev;
 
-      // 2. Calculate Delta
-      // For the primary segment, we might want to snap, but we need to calculate the *intended* time shift
-      // to apply to the group.
-
-      // Let's implement looking for group members first
       const groupId = primarySegment.groupId;
       const groupMembers: TimelineSegment[] = [];
       if (groupId) {
@@ -458,33 +775,27 @@ export default function TimelineApp() {
         }
       }
 
-      // Smart Snapping (Primary ONLY for now to determine official Delta)
       let snapTime = Math.max(0, newStart);
       let minDist = 0.2;
       let closestSnap = -1;
 
-      // Candidate: 0
       if (Math.abs(snapTime - 0) < minDist) {
         minDist = Math.abs(snapTime - 0);
         closestSnap = 0;
       }
 
-      // Snap against other segments (excluding self and group members)
       const ignoreIds = new Set([segmentId, ...groupMembers.map((g) => g.id)]);
 
-      // Check target track (if moving tracks)
       const targetTrack = prev.find((tr) => tr.id === newTrackId);
       if (targetTrack) {
         for (const other of targetTrack.segments) {
           if (ignoreIds.has(other.id)) continue;
 
-          // Snap to End
           const end = other.start + other.duration;
           if (Math.abs(snapTime - end) < minDist) {
             minDist = Math.abs(snapTime - end);
             closestSnap = end;
           }
-          // Snap to Start
           if (Math.abs(snapTime - other.start) < minDist) {
             minDist = Math.abs(snapTime - other.start);
             closestSnap = other.start;
@@ -494,23 +805,18 @@ export default function TimelineApp() {
 
       if (closestSnap !== -1) snapTime = closestSnap;
 
-      // Calculate official delta
       const timeDelta = snapTime - primarySegment.start;
 
-      // Apply to ALL involved segments
-      // We must map over ALL tracks because group members can be on any track
       return prev.map((t) => {
         const newSegments = t.segments
-          .filter((s) => s.id !== segmentId) // Remove primary from old location (it might move track)
+          .filter((s) => s.id !== segmentId)
           .map((s) => {
-            // Update Group Members
             if (groupId && s.groupId === groupId) {
               return { ...s, start: s.start + timeDelta };
             }
             return s;
           });
 
-        // Re-insert primary segment if this is the target track
         if (t.id === newTrackId) {
           const updatedPrimary = {
             ...primarySegment!,
@@ -529,8 +835,6 @@ export default function TimelineApp() {
     setCurrentTime(time);
     setSelectionTime(time);
     if (avCanvasRef.current) {
-      // Force preview update
-      // Check if previewFrame exists on instance (it should in WebAV)
       if (typeof (avCanvasRef.current as any).previewFrame === 'function') {
         (avCanvasRef.current as any).previewFrame(time * 1e6);
       }
@@ -555,7 +859,6 @@ export default function TimelineApp() {
     );
   };
 
-  // FX Logic
   const handleAddEffect = () => {
     if (!contextMenu) return;
     const { segmentId } = contextMenu;
@@ -580,73 +883,94 @@ export default function TimelineApp() {
       .flatMap((t) => t.segments)
       .find((s) => s.id === overlayTargetSegmentId);
 
-    if (targetSeg) {
-      setTracks((prev) => {
-        const tracksCopy = [...prev];
-        let fxTrackIndex = tracksCopy.findIndex((t) => t.name === 'Effects');
-
-        if (fxTrackIndex === -1) {
-          const newFxTrack: TimelineTrack = {
-            id: 'fx' + Math.random().toString(36).substr(2, 5),
-            type: 'video',
-            name: 'Effects',
-            segments: [],
-          };
-          tracksCopy.push(newFxTrack);
-          fxTrackIndex = tracksCopy.length - 1;
-        }
-
-        const track = tracksCopy[fxTrackIndex];
-        const newSeg: TimelineSegment = {
-          id: Math.random().toString(36).substr(2, 9),
-          assetId: targetSeg.assetId,
-          asset: targetSeg.asset,
-          // Match timing
-          start: targetSeg.start,
-          duration: targetSeg.duration,
-          assetStart: targetSeg.assetStart,
-          trackId: track.id,
-          customData: data,
-          groupId: `group_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-        };
-
-        // Also update the SOURCE segment to have the same groupId
-        const updatedSource = { ...targetSeg, groupId: newSeg.groupId };
-        // We need to update the source track as well, which is tricky inside setTracks map
-        // Actually we can just map again or handle it here
-
-        // Let's do a second pass to update source
-        // Or better, just modify our local copy
-
-        // 1. Find source track index
-        const sourceTrackIndex = tracksCopy.findIndex(
-          (t) => t.id === targetSeg.trackId,
-        );
-        if (sourceTrackIndex !== -1) {
-          const sourceTrack = tracksCopy[sourceTrackIndex];
-          tracksCopy[sourceTrackIndex] = {
-            ...sourceTrack,
-            segments: sourceTrack.segments.map((s) =>
-              s.id === targetSeg.id ? updatedSource : s,
-            ),
-          };
-        } else {
-          // If source was in the same track we started with (probably not, fx track is usually new/different)
-          // but we already cloned tracksCopy
-        }
-
-        tracksCopy[fxTrackIndex] = {
-          ...track,
-          segments: [...track.segments, newSeg],
-        };
-        return tracksCopy;
-      });
+    if (!targetSeg) {
+      console.error('Target segment not found for effect');
+      setOverlayModalAsset(null);
+      setOverlayTargetSegmentId(null);
+      return;
     }
+
+    // Create a unique group ID to link the effect with its source
+    const groupId = `group_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+
+    setTracks((prev) => {
+      const tracksCopy = [...prev];
+
+      // Find or create the Effects track
+      // Position it above all video tracks for proper compositing
+      let effectsTrackIndex = tracksCopy.findIndex((t) => t.name === 'Effects');
+
+      if (effectsTrackIndex === -1) {
+        // Create new Effects track and insert it at the TOP (index 0)
+        // This ensures effects render on top of video tracks visually
+        const newEffectsTrack: TimelineTrack = {
+          id: 'fx_' + Math.random().toString(36).substr(2, 5),
+          type: 'video',
+          name: 'Effects',
+          segments: [],
+        };
+        // Insert at position 0 (top of track list)
+        tracksCopy.unshift(newEffectsTrack);
+        effectsTrackIndex = 0;
+      }
+
+      const effectsTrack = tracksCopy[effectsTrackIndex];
+
+      // Create the effect segment
+      const effectSegment: TimelineSegment = {
+        id: 'fx_' + Math.random().toString(36).substr(2, 9),
+        assetId: targetSeg.assetId,
+        asset: { ...targetSeg.asset }, // Clone asset to avoid reference issues
+        start: targetSeg.start,
+        duration: targetSeg.duration,
+        assetStart: targetSeg.assetStart,
+        trackId: effectsTrack.id,
+        groupId: groupId,
+        customData: {
+          maskUrl: data.maskUrl,
+          overlayCode: data.overlayCode,
+          config: data.config,
+        },
+        // Higher zIndex for effect layer (handled in createSpriteForSegment)
+        scale: targetSeg.scale || 1,
+        x: targetSeg.x || 0,
+        y: targetSeg.y || 0,
+      };
+
+      // Update the source segment with the group ID
+      const sourceTrackIndex = tracksCopy.findIndex(
+        (t) => t.id === targetSeg.trackId,
+      );
+      if (sourceTrackIndex !== -1) {
+        const sourceTrack = tracksCopy[sourceTrackIndex];
+        tracksCopy[sourceTrackIndex] = {
+          ...sourceTrack,
+          segments: sourceTrack.segments.map((s) =>
+            s.id === targetSeg.id ? { ...s, groupId: groupId } : s,
+          ),
+        };
+      }
+
+      // Add the effect segment to the Effects track
+      tracksCopy[effectsTrackIndex] = {
+        ...effectsTrack,
+        segments: [...effectsTrack.segments, effectSegment],
+      };
+
+      console.log('Effect created:', {
+        groupId,
+        effectId: effectSegment.id,
+        sourceId: targetSeg.id,
+        maskUrl: data.maskUrl,
+        mode: data.config?.mode,
+      });
+
+      return tracksCopy;
+    });
+
     setOverlayModalAsset(null);
     setOverlayTargetSegmentId(null);
   };
-
-  // FX Logic
 
   const handleContextMenu = (e: React.MouseEvent, segmentId: string) => {
     e.preventDefault();
@@ -672,7 +996,6 @@ export default function TimelineApp() {
     if (volStr !== null) {
       const vol = parseFloat(volStr);
       if (!isNaN(vol)) {
-        // Fix: Find the track ID first
         const seg = tracks
           .flatMap((t) => t.segments)
           .find((s) => s.id === contextMenu.segmentId);
@@ -705,7 +1028,6 @@ export default function TimelineApp() {
 
     if (!segment || !trackId) return;
 
-    // Check if playhead is inside segment
     if (
       currentTime > segment.start &&
       currentTime < segment.start + segment.duration
@@ -728,7 +1050,6 @@ export default function TimelineApp() {
       setTracks((prev) =>
         prev.map((track) => {
           if (track.id === trackId) {
-            // Replace old with firstHalf, insert secondHalf
             const idx = track.segments.findIndex((s) => s.id === segment!.id);
             const newSegs = [...track.segments];
             newSegs.splice(idx, 1, firstHalf, secondHalf);
@@ -737,12 +1058,6 @@ export default function TimelineApp() {
           return track;
         }),
       );
-
-      // Implicitly handled by syncWebAV:
-      // It will see old ID is gone (if we changed ID? No, firstHalf keeps ID)
-      // Actually firstHalf KEEPS ID. So syncWebAV updates firstHalf sprite.
-      // And creates NEW sprite for secondHalf.
-      // This is efficient!
     }
     closeContextMenu();
   };
@@ -804,681 +1119,266 @@ export default function TimelineApp() {
   };
 
   const handleExport = async () => {
-    if (!avCanvasRef.current) return;
+    if (tracks.length === 0) return alert('No tracks');
     setIsExporting(true);
     try {
-      const combinator = await avCanvasRef.current.createCombinator();
-      const stream = combinator.output();
-      const response = new Response(stream);
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'timeline-export.mp4';
-      a.click();
-      URL.revokeObjectURL(url);
+      const maxDur = Math.max(
+        ...tracks.flatMap((t) => t.segments).map((s) => s.start + s.duration),
+        0,
+      );
+
+      if (!avCanvasRef.current) return;
+      const stream = avCanvasRef.current.createStream();
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/mp4' });
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/mp4' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${projectTitle.replace(/\s+/g, '_')}_${Date.now()}.mp4`;
+        a.click();
+        setIsExporting(false);
+      };
+      recorder.start();
+
+      await avCanvasRef.current.play({
+        start: 0,
+        end: maxDur * 1e6,
+      });
+      recorder.stop();
     } catch (e) {
       console.error(e);
-      alert('Export failed: ' + e);
+      alert('Export failed');
+      setIsExporting(false);
     }
-    setIsExporting(false);
+  };
+
+  // Canvas container needs explicit dimensions - fill parent and let WebAV handle aspect ratio internally
+  const getCanvasContainerStyle = (): React.CSSProperties => {
+    return {
+      width: '100%',
+      height: '100%',
+      transform: `scale(${monitorScale / 100})`,
+      transformOrigin: 'center center',
+      transition: 'transform 0.1s ease-out',
+    };
   };
 
   return (
     <div
-      className="container"
+      className="dark-theme"
       style={{
-        width: '100%',
-        maxWidth: '1400px',
-        margin: '0 auto',
-        padding: '20px',
-        height: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        boxSizing: 'border-box',
+        height: '100vh',
+        background: 'var(--bg-body)',
+        color: '#eee',
+        overflow: 'hidden',
+        fontFamily: "'Inter', sans-serif",
       }}
-      onClick={closeContextMenu}
     >
       {/* Project Setup Modal */}
       {showProjectSetup && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.85)',
-            zIndex: 2000,
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-          }}
-        >
-          <div
-            style={{
-              background: 'linear-gradient(145deg, #2a2a2a, #1a1a1a)',
-              padding: '40px',
-              borderRadius: '16px',
-              color: '#fff',
-              width: '450px',
-              maxWidth: '90%',
-              boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
-              border: '1px solid #333',
-            }}
-          >
-            <h2 style={{ margin: '0 0 10px 0', fontSize: '24px' }}>
-              🎬 New Project
-            </h2>
-            <p style={{ color: '#888', marginBottom: '30px' }}>
-              Configure your project settings to get started
-            </p>
-
-            <div style={{ marginBottom: '20px' }}>
-              <label
-                style={{
-                  display: 'block',
-                  marginBottom: '8px',
-                  fontWeight: 500,
-                }}
-              >
-                Project Title
-              </label>
-              <input
-                type="text"
-                value={projectTitle}
-                onChange={(e) => setProjectTitle(e.target.value)}
-                placeholder="My Awesome Video"
-                style={{
-                  width: '100%',
-                  padding: '12px 16px',
-                  borderRadius: '8px',
-                  border: '1px solid #444',
-                  background: '#333',
-                  color: '#fff',
-                  fontSize: '16px',
-                  boxSizing: 'border-box',
-                }}
-              />
-            </div>
-
-            <div style={{ marginBottom: '30px' }}>
-              <label
-                style={{
-                  display: 'block',
-                  marginBottom: '12px',
-                  fontWeight: 500,
-                }}
-              >
-                Aspect Ratio
-              </label>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(2, 1fr)',
-                  gap: '10px',
-                }}
-              >
-                {[
-                  {
-                    value: 16 / 9,
-                    label: '16:9',
-                    desc: 'Landscape (YouTube, TV)',
-                  },
-                  {
-                    value: 9 / 16,
-                    label: '9:16',
-                    desc: 'Portrait (TikTok, Reels)',
-                  },
-                  { value: 1, label: '1:1', desc: 'Square (Instagram)' },
-                  { value: 4 / 3, label: '4:3', desc: 'Standard' },
-                ].map((opt) => (
-                  <div
-                    key={opt.label}
-                    onClick={() => setAspectRatio(opt.value)}
-                    style={{
-                      padding: '16px',
-                      borderRadius: '8px',
-                      border:
-                        aspectRatio === opt.value
-                          ? '2px solid #4CAF50'
-                          : '1px solid #444',
-                      background:
-                        aspectRatio === opt.value
-                          ? 'rgba(76, 175, 80, 0.1)'
-                          : '#2a2a2a',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                    }}
-                  >
-                    <div style={{ fontWeight: 600, fontSize: '18px' }}>
-                      {opt.label}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        color: '#888',
-                        marginTop: '4px',
-                      }}
-                    >
-                      {opt.desc}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <button
-              onClick={() => setShowProjectSetup(false)}
-              style={{
-                width: '100%',
-                padding: '14px',
-                background: 'linear-gradient(135deg, #4CAF50, #45a049)',
-                color: 'white',
-                border: 'none',
-                borderRadius: '8px',
-                fontSize: '16px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'transform 0.2s',
-              }}
-            >
-              Start Editing
-            </button>
-          </div>
-        </div>
-      )}
-
-      {overlayModalAsset && (
-        <TimelineOverlayModal
-          asset={overlayModalAsset}
-          onClose={() => setOverlayModalAsset(null)}
-          onDone={handleEffectDone}
+        <ProjectSetupModal
+          projectTitle={projectTitle}
+          setProjectTitle={setProjectTitle}
+          aspectRatio={aspectRatio}
+          setAspectRatio={setAspectRatio}
+          onStart={() => setShowProjectSetup(false)}
         />
       )}
 
-      {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          paddingBottom: '10px',
-          borderBottom: '1px solid #333',
-          marginBottom: '15px',
-          flexShrink: 0,
-        }}
-      >
-        <div>
-          <h1 style={{ margin: 0, fontSize: '20px' }}>{projectTitle}</h1>
-          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#888' }}>
-            WebAV Timeline Editor
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <select
-            value={aspectRatio}
-            onChange={(e) => setAspectRatio(parseFloat(e.target.value))}
-            style={{
-              padding: '8px 12px',
-              borderRadius: '4px',
-              border: '1px solid #444',
-              background: '#333',
-              color: '#fff',
-            }}
-          >
-            <option value={16 / 9}>16:9 Landscape</option>
-            <option value={9 / 16}>9:16 Portrait</option>
-            <option value={1}>1:1 Square</option>
-            <option value={4 / 3}>4:3 Standard</option>
-          </select>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <label style={{ fontSize: '12px', color: '#888' }}>Zoom</label>
-            <input
-              type="range"
-              min="10"
-              max="200"
-              step="10"
-              value={pixelsPerSecond}
-              onChange={(e) => setPixelsPerSecond(parseInt(e.target.value))}
-              style={{ width: '80px' }}
-            />
-          </div>
-          <button
-            onClick={handleExport}
-            disabled={isExporting}
-            style={{
-              padding: '8px 16px',
-              background: '#4CAF50',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontWeight: 500,
-            }}
-          >
-            {isExporting ? 'Exporting...' : 'Export Video'}
-          </button>
-        </div>
-      </div>
+      {/* Main Layout: Sidebar + Content */}
+      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+        {/* Collapsible Sidebar */}
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+          onDragStart={setDraggedAsset}
+          onExport={handleExport}
+          isExporting={isExporting}
+        />
 
-      {/* Main Content - CSS Grid for stable layout */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '200px 1fr 200px',
-          gap: '15px',
-          flex: 1,
-          minHeight: 0,
-          overflow: 'hidden',
-        }}
-      >
-        {/* Left: Assets */}
+        {/* Main Content Area */}
         <div
           style={{
-            border: '1px solid #444',
-            borderRadius: '8px',
-            padding: '12px',
+            flex: 1,
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            background: '#1a1a1a',
           }}
         >
-          <h3 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#888' }}>
-            Assets
-          </h3>
-          <AssetLibrary onDragStart={setDraggedAsset} />
-        </div>
-
-        {/* Center: Preview & Timeline */}
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '15px',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Canvas Container with Overlay support */}
+          {/* Top: Preview Canvas */}
           <div
             style={{
-              // Use explicit width with auto-calculated height based on aspect ratio
-              width: '100%',
-              maxWidth:
-                aspectRatio >= 1 ? '100%' : `calc(40vh * ${aspectRatio})`,
-              aspectRatio: `${aspectRatio}`,
-              maxHeight: '40vh',
-              minHeight: '200px', // Prevent collapse
+              height: '40%',
+              minHeight: '200px',
               background: '#000',
               position: 'relative',
-              margin: '0 auto',
-              boxShadow: '0 0 20px rgba(0,0,0,0.5)',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
               overflow: 'hidden',
+              borderBottom: '1px solid #222',
             }}
-            ref={canvasContainerRef}
           >
-            <button
-              onClick={togglePlay}
+            {/* Canvas Container with Aspect Ratio */}
+            <div ref={canvasContainerRef} style={getCanvasContainerStyle()} />
+
+            {/* Transform Overlay */}
+            {selectedSegment && selectedSegment.trackId.startsWith('v') && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  pointerEvents: 'none',
+                  transform: `scale(${monitorScale / 100})`,
+                  transformOrigin: 'center center',
+                }}
+              >
+                <TransformOverlay
+                  segment={selectedSegment}
+                  onUpdate={(updates) =>
+                    handleUpdateSegment({ ...selectedSegment, ...updates })
+                  }
+                  canvasContainer={canvasContainerRef.current}
+                />
+              </div>
+            )}
+
+            {/* Project Title Overlay */}
+            <div
               style={{
                 position: 'absolute',
-                bottom: 10,
-                left: 10,
-                zIndex: 100,
-                padding: '5px 15px',
+                top: '10px',
+                left: '10px',
+                background: 'rgba(0,0,0,0.6)',
+                padding: '6px 12px',
+                borderRadius: '4px',
+                fontSize: '11px',
+                fontFamily: "'JetBrains Mono', monospace",
+                color: 'var(--indicator-active)',
+                textShadow: '0 0 5px rgba(255, 157, 0, 0.3)',
               }}
             >
-              {isPlaying ? 'Pause' : 'Play'}
-            </button>
-
-            {selectedSegment && selectedSegment.trackId.startsWith('v') && (
-              <TransformOverlay
-                segment={selectedSegment}
-                containerWidth={canvasContainerRef.current?.clientWidth || 640} // approx
-                containerHeight={
-                  canvasContainerRef.current?.clientHeight || 360
-                }
-                onUpdate={(u) =>
-                  handleUpdateSegment({ ...selectedSegment, ...u })
-                }
-              />
-            )}
+              {projectTitle}
+            </div>
           </div>
 
+          {/* Bottom: Timeline - The Analog Console */}
           <div
             style={{
               flex: 1,
-              border: '1px solid #444',
-              borderRadius: '8px',
-              minHeight: 0,
               overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
-              background: '#1a1a1a',
             }}
           >
             <Timeline
               tracks={tracks}
               currentTime={currentTime}
               selectionTime={selectionTime}
-              duration={60}
+              duration={Math.max(
+                ...tracks
+                  .flatMap((t) => t.segments)
+                  .map((s) => s.start + s.duration),
+                60,
+              )}
               pixelsPerSecond={pixelsPerSecond}
+              isPlaying={isPlaying}
+              onTogglePlay={togglePlay}
+              onZoomChange={setPixelsPerSecond}
+              trackHeight={trackHeight}
+              onTrackHeightChange={setTrackHeight}
+              monitorScale={monitorScale}
+              onMonitorScaleChange={setMonitorScale}
               onSeek={handleSeek}
               onDropAsset={handleDropAsset}
+              onMoveSegment={handleMoveSegment}
               onUpdateSegment={handleUpdateSegment}
               onContextMenu={handleContextMenu}
-              onSelectSegment={setSelectedSegmentId}
+              onSelectSegment={(id) => {
+                setSelectedSegmentId(id);
+                setSelectionTime(
+                  tracks.flatMap((t) => t.segments).find((s) => s.id === id)
+                    ?.start || 0,
+                );
+              }}
               selectedSegmentId={selectedSegmentId}
-              onMoveSegment={handleMoveSegment}
             />
           </div>
         </div>
-
-        {/* Right: Properties */}
-        <div
-          style={{
-            border: '1px solid #444',
-            borderRadius: '8px',
-            padding: '12px',
-            overflow: 'auto',
-            background: '#1a1a1a',
-          }}
-        >
-          <h3 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#888' }}>
-            Properties
-          </h3>
-          {selectedSegment ? (
-            <div
-              style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
-            >
-              <div>
-                <label>Name</label>
-                <input
-                  disabled
-                  value={selectedSegment.asset.name}
-                  style={{ width: '100%', marginBottom: '5px' }}
-                />
-              </div>
-
-              <div
-                style={{
-                  fontSize: '12px',
-                  color: '#666',
-                  background: '#eee',
-                  padding: '5px',
-                  borderRadius: '4px',
-                }}
-              >
-                {selectedSegment.asset.width ? (
-                  <>
-                    <div>
-                      Size: {selectedSegment.asset.width}x
-                      {selectedSegment.asset.height}
-                    </div>
-                    <div>
-                      Duration: {selectedSegment.asset.duration?.toFixed(2)}s
-                    </div>
-                  </>
-                ) : segmentMeta ? (
-                  <>
-                    <div>
-                      Size: {segmentMeta.width}x{segmentMeta.height}
-                    </div>
-                    <div>Duration: {segmentMeta.duration.toFixed(2)}s</div>
-                  </>
-                ) : (
-                  <div>Loading metadata...</div>
-                )}
-              </div>
-
-              <div>
-                <label>Start Time (s)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={selectedSegment.start}
-                  onChange={(e) =>
-                    handleUpdateSegment({
-                      ...selectedSegment,
-                      start: parseFloat(e.target.value),
-                    })
-                  }
-                  style={{ width: '100%' }}
-                />
-              </div>
-              <div>
-                <label>Duration (s)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={selectedSegment.duration}
-                  onChange={(e) =>
-                    handleUpdateSegment({
-                      ...selectedSegment,
-                      duration: parseFloat(e.target.value),
-                    })
-                  }
-                  style={{ width: '100%' }}
-                />
-              </div>
-              <div>
-                <label>Scale</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={selectedSegment.scale || 1}
-                  onChange={(e) =>
-                    handleUpdateSegment({
-                      ...selectedSegment,
-                      scale: parseFloat(e.target.value),
-                    })
-                  }
-                  style={{ width: '100%' }}
-                />
-              </div>
-              <div>
-                <label>Position X</label>
-                <input
-                  type="number"
-                  value={selectedSegment.x || 0}
-                  onChange={(e) =>
-                    handleUpdateSegment({
-                      ...selectedSegment,
-                      x: parseFloat(e.target.value),
-                    })
-                  }
-                  style={{ width: '100%' }}
-                />
-              </div>
-              <div>
-                <label>Position Y</label>
-                <input
-                  type="number"
-                  value={selectedSegment.y || 0}
-                  onChange={(e) =>
-                    handleUpdateSegment({
-                      ...selectedSegment,
-                      y: parseFloat(e.target.value),
-                    })
-                  }
-                  style={{ width: '100%' }}
-                />
-              </div>
-            </div>
-          ) : (
-            <div style={{ color: '#888' }}>
-              Select a segment to edit properties
-            </div>
-          )}
-        </div>
       </div>
 
-      {/* Context Menu */}
+      {/* Context Menu - Analog Styled */}
       {contextMenu && (
         <div
           style={{
             position: 'fixed',
             top: contextMenu.y,
             left: contextMenu.x,
-            background: '#333',
-            border: '1px solid #555',
+            background: '#1c1c1f',
+            border: '1px solid #333',
             borderRadius: '4px',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-            zIndex: 2000,
-            overflow: 'hidden',
-            minWidth: '140px',
-            display: 'flex',
-            flexDirection: 'column',
+            padding: '5px 0',
+            zIndex: 1000,
+            boxShadow: '0 10px 30px rgba(0,0,0,0.8)',
+            minWidth: '160px',
           }}
+          onClick={closeContextMenu}
         >
-          <div
-            style={{
-              padding: '10px 14px',
-              cursor: 'pointer',
-              color: '#4CAF50',
-              fontWeight: 'bold',
-              fontSize: '13px',
-              borderBottom: '1px solid #444',
-              transition: 'background 0.2s',
-            }}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleAddEffect();
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = '#444')}
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = 'transparent')
-            }
-          >
-            ✨ Add Text/Effects
-          </div>
-          {(() => {
-            const seg = tracks
-              .flatMap((t) => t.segments)
-              .find((s) => s.id === contextMenu.segmentId);
-            if (seg && seg.groupId) {
-              return (
-                <div
-                  style={{
-                    padding: '10px 14px',
-                    cursor: 'pointer',
-                    color: '#4CAF50',
-                    fontSize: '13px',
-                    borderBottom: '1px solid #444',
-                    transition: 'background 0.2s',
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    // Unlock Logic
-                    setTracks((prev) =>
-                      prev.map((t) => ({
-                        ...t,
-                        segments: t.segments.map((s) => {
-                          if (s.groupId === seg.groupId) {
-                            // Remove group ID
-                            const { groupId, ...rest } = s;
-                            return rest;
-                          }
-                          return s;
-                        }),
-                      })),
-                    );
-                    closeContextMenu();
-                  }}
-                  onMouseEnter={(e) =>
-                    (e.currentTarget.style.background = '#444')
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.background = 'transparent')
-                  }
-                >
-                  🔓 Separate Layers
-                </div>
-              );
-            }
-            return null;
-          })()}
-          {/* Removed Duplicate Menu Item */}
-          <div
-            style={{
-              padding: '10px 14px',
-              cursor: 'pointer',
-              color: '#eee',
-              fontSize: '13px',
-              borderBottom: '1px solid #444',
-              transition: 'background 0.2s',
-            }}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleSetVolume();
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = '#444')}
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = 'transparent')
-            }
-          >
-            🔊 Set Volume...
-          </div>
-          <div
-            style={{
-              padding: '10px 14px',
-              cursor: 'pointer',
-              color: '#eee',
-              fontSize: '13px',
-              borderBottom: '1px solid #444',
-              transition: 'background 0.2s',
-            }}
-            onClick={(e) => {
-              e.stopPropagation();
-              splitSegment();
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = '#444')}
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = 'transparent')
-            }
-          >
-            ✂️ Split at Playhead
-          </div>
-          <div
-            style={{
-              padding: '10px 14px',
-              cursor: 'pointer',
-              color: '#eee',
-              fontSize: '13px',
-              borderBottom: '1px solid #444',
-              transition: 'background 0.2s',
-            }}
-            onClick={(e) => {
-              e.stopPropagation();
-              detachAudio();
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = '#444')}
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = 'transparent')
-            }
-          >
-            🔗 Detach Audio
-          </div>
-          <div
-            style={{
-              padding: '10px 14px',
-              cursor: 'pointer',
-              color: '#ff6b6b',
-              fontSize: '13px',
-              transition: 'background 0.2s',
-            }}
-            onClick={(e) => {
-              e.stopPropagation();
-              deleteSegment();
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = '#444')}
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = 'transparent')
-            }
-          >
-            🗑️ Delete
-          </div>
+          {[
+            { label: 'Delete', action: deleteSegment, color: '#ff6b6b' },
+            { label: 'Volume...', action: handleSetVolume },
+            { label: 'Split at Playhead', action: splitSegment },
+            { label: 'Detach Audio', action: detachAudio },
+            {
+              label: 'Add Effect (V2)...',
+              action: handleAddEffect,
+              border: true,
+              color: 'var(--indicator-video)',
+            },
+          ].map((item, i) => (
+            <div
+              key={i}
+              onClick={(e) => {
+                e.stopPropagation();
+                item.action();
+              }}
+              style={{
+                padding: '8px 15px',
+                cursor: 'pointer',
+                fontSize: '12px',
+                fontFamily: "'JetBrains Mono', monospace",
+                color: item.color || '#ccc',
+                borderTop: item.border ? '1px solid #333' : 'none',
+                transition: 'background 0.1s',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = '#2a2a2e';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'transparent';
+              }}
+            >
+              {item.label}
+            </div>
+          ))}
         </div>
+      )}
+
+      {/* Overlay Modal */}
+      {overlayModalAsset && (
+        <TimelineOverlayModal
+          onClose={() => setOverlayModalAsset(null)}
+          onDone={handleEffectDone}
+          asset={overlayModalAsset}
+        />
       )}
     </div>
   );

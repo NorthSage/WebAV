@@ -1,0 +1,19 @@
+/* Analog Console Theme - Source of Truth */
+:root {
+  /* Surfaces */
+  --bg-body: #121214;
+  --bg-panel: #1c1c1f;
+  --surface-metal: linear-gradient(180deg, #2a2a2e 0%, #1f1f22 100%);
+  --surface-black: #0d0d0e;
+
+  /* Lighting / Glows */
+  --indicator-active: #ff9d00; /* Tungsten Amber (Time) */
+  --indicator-laser: #ff3333;  /* Laser Red (Playhead) */
+  --indicator-layout: #00e5ff; /* Electric Cyan (Layout/Height) */
+  --indicator-video: #00ff9d;  /* Phosphor Green (Video/Monitor) */
+  --indicator-select: #ffffff; /* White Hot (Selection) */
+
+  /* Dimensions */
+  --header-width: 200px;
+  --ruler-height: 40px;
+}
