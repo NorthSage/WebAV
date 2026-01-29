@@ -1,5 +1,7 @@
 import { Asset } from './AssetLibrary';
 
+import { MaskConfig } from './AdvancedCompositingClip';
+
 export interface TimelineSegment {
   id: string;
   assetId: string;
@@ -15,11 +17,31 @@ export interface TimelineSegment {
   y?: number;
   scale?: number;
   rotation?: number;
+
+  // V2 Effects - Now supports multi-layer effects
+  customData?: {
+    layerType?:
+      | 'mask'
+      | 'textOverlay'
+      | 'originalVideo'
+      | 'combined'
+      | 'maskForeground';
+    maskUrl?: string;
+    overlayCode?: string;
+    config?: MaskConfig;
+  };
+  // Lyric Data (V3)
+  lyricData?: {
+    text: string;
+    words?: { word: string; start: number; end: number }[];
+  };
+  // Grouping for Locking
+  groupId?: string;
 }
 
 export interface TimelineTrack {
   id: string;
-  type: 'video' | 'audio';
+  type: 'video' | 'audio' | 'text';
   name: string;
   segments: TimelineSegment[];
 }

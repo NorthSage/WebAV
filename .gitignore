@@ -29,3 +29,4 @@ coverage
 doc-site/public/_api/av-*
 
 __screenshots__
+.env

@@ -88,7 +88,7 @@ export const Segment: React.FC<SegmentProps> = ({
   };
 
   const normalStyle: React.CSSProperties = {
-    background: '#2a2a35',
+    background: segment.lyricData ? '#2e4c3b' : '#2a2a35', // Greenish tint for lyrics
     border: '1px solid #444',
     color: '#aaa',
     boxShadow: '2px 2px 5px rgba(0,0,0,0.3)',
@@ -123,16 +123,18 @@ export const Segment: React.FC<SegmentProps> = ({
         e.stopPropagation();
       }}
     >
-      {/* Title */}
+      {/* Title / Lyric Text */}
       <div
         style={{
           pointerEvents: 'none',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           flex: 1,
+          fontWeight: segment.lyricData ? 'bold' : 'normal',
+          color: segment.lyricData ? '#eeda' : '#aaa',
         }}
       >
-        {segment.asset.name}
+        {segment.lyricData ? segment.lyricData.text : segment.asset.name}
       </div>
 
       {/* Resize Handle Left */}

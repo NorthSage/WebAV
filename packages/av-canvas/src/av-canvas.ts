@@ -488,10 +488,6 @@ function createEmptyOscillatorNode(ctx: AudioContext) {
     disableNormalization: true,
   });
   osc.setPeriodicWave(wave);
-  try {
-    osc.start();
-  } catch (e) {
-    Log.warn('AudioContext start failed (autoplay policy?)', e);
-  }
+  osc.start();
   return osc;
 }

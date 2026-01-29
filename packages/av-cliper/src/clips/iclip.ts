@@ -2,7 +2,6 @@ interface IClipMeta {
   width: number;
   height: number;
   duration: number;
-  fps?: number;
 }
 
 /**

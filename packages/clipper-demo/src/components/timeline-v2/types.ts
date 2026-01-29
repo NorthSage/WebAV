@@ -24,13 +24,18 @@ export interface TimelineSegment {
     overlayCode: string;
     config: MaskConfig;
   };
+  // Lyric Data (V3)
+  lyricData?: {
+    text: string;
+    words?: { word: string; start: number; end: number }[];
+  };
   // Grouping for Locking
   groupId?: string;
 }
 
 export interface TimelineTrack {
   id: string;
-  type: 'video' | 'audio';
+  type: 'video' | 'audio' | 'text';
   name: string;
   segments: TimelineSegment[];
 }

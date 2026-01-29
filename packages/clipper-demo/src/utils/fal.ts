@@ -1,4 +1,4 @@
-import { fal } from '@fal-ai/client';
+﻿import { fal } from '@fal-ai/client';
 
 // Lazy initialization to prevent top-level crashes
 const initFal = () => {

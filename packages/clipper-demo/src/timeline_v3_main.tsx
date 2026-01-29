@@ -1,10 +1,10 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import HudOverlayApp from './HudOverlayApp';
+import TimelineV3App from './TimelineV3App';
 import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
-    <HudOverlayApp />
+    <TimelineV3App />
   </React.StrictMode>,
 );

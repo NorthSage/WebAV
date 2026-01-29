@@ -28,9 +28,11 @@ interface TimelineProps {
   onContextMenu: (e: React.MouseEvent, segmentId: string) => void;
   onSelectSegment: (id: string) => void;
   selectedSegmentId: string | null;
+  onSelectTime: (time: number) => void;
+  onAddTrack?: (type: 'video' | 'audio' | 'text') => void;
 }
 
-export const Timeline: React.FC<TimelineProps> = ({
+export const TimelineV3: React.FC<TimelineProps> = ({
   tracks,
   currentTime,
   selectionTime,
@@ -50,17 +52,24 @@ export const Timeline: React.FC<TimelineProps> = ({
   onContextMenu,
   onSelectSegment,
   selectedSegmentId,
+  onSelectTime,
+  onAddTrack,
 }) => {
   const contentRef = useRef<HTMLDivElement>(null);
 
   const handleRulerClick = (e: React.MouseEvent) => {
-    // Click is on the Ruler, which is inside the scrollable content area.
-    // e.nativeEvent.offsetX gives offset within the target.
-    // But since the ruler is a big div, offsetX or clientX calculation matters.
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const time = Math.max(0, x / pixelsPerSecond);
     onSeek(time);
+  };
+
+  const handleContentClick = (e: React.MouseEvent) => {
+    // Prevent selection if clicking a segment (handled by stopPropagation in Segment)
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const time = Math.max(0, x / pixelsPerSecond);
+    onSelectTime(time);
   };
 
   // Ensure content width is sufficient
@@ -106,21 +115,12 @@ export const Timeline: React.FC<TimelineProps> = ({
         {/* We use a flex row to simulate the Columns.
             Outer container handles Vertical Scroll.
             Right column handles Horizontal Scroll.
-            Wait, if Outer handles Vertical, then Headers scroll up/down matching Lanes.
-            BUT Right Column must handle Horizontal independently *without* moving Headers.
         */}
 
         <div
           className="timeline-scroller"
           style={{ flex: 1, overflowY: 'auto', display: 'flex' }}
         >
-          {/* Left Column: Fixed Width, Sticky Headers?
-                Actually, if the *parent* scrolls Y, both columns scroll Y together.
-                So Headers don't need to be sticky *vertically*, they just move.
-                BUT Content needs to scroll X *independently*.
-                If Content has overflow-x: auto, it works.
-            */}
-
           {/* Column 1: Headers */}
           <div
             className="track-headers"
@@ -138,7 +138,10 @@ export const Timeline: React.FC<TimelineProps> = ({
             {/* Fixed Spacer for Ruler Height */}
             <div
               style={{
-                height: 'var(--ruler-height)',
+                height: 'var(--ruler-height, 40px)',
+                minHeight: 'var(--ruler-height, 40px)',
+                maxHeight: 'var(--ruler-height, 40px)',
+                boxSizing: 'border-box',
                 background: '#151517',
                 borderBottom: '1px solid #222',
                 position: 'sticky', // Keep ruler header visible when scrolling down
@@ -150,12 +153,70 @@ export const Timeline: React.FC<TimelineProps> = ({
             {tracks.map((track) => (
               <TrackHeader key={track.id} track={track} height={trackHeight} />
             ))}
+
+            {/* Add Track Button */}
+            {onAddTrack && (
+              <div
+                style={{
+                  padding: '12px 20px',
+                  borderBottom: '1px solid #222',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <button
+                  onClick={() => {
+                    const type = prompt(
+                      'Track type: video, audio, or text',
+                      'video',
+                    );
+                    if (
+                      type === 'video' ||
+                      type === 'audio' ||
+                      type === 'text'
+                    ) {
+                      onAddTrack(type);
+                    }
+                  }}
+                  style={{
+                    background:
+                      'linear-gradient(180deg, #2a2a2e 0%, #1f1f22 100%)',
+                    border: '1px solid #444',
+                    borderRadius: '6px',
+                    padding: '8px 16px',
+                    color: 'var(--indicator-active)',
+                    fontFamily: "'JetBrains Mono', monospace",
+                    fontSize: '10px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    boxShadow:
+                      '0 0 8px rgba(255, 157, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.1)',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.boxShadow =
+                      '0 0 15px rgba(255, 157, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.1)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.boxShadow =
+                      '0 0 8px rgba(255, 157, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.1)';
+                  }}
+                >
+                  <span style={{ fontSize: '14px' }}>+</span>
+                  ADD TRACK
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Column 2: Content (Ruler + Lanes) */}
           <div
             className="track-content"
             ref={contentRef}
+            onClick={handleContentClick}
             style={{
               flex: 1,
               overflowX: 'auto',
@@ -164,14 +225,17 @@ export const Timeline: React.FC<TimelineProps> = ({
               display: 'flex',
               flexDirection: 'column',
               position: 'relative',
+              cursor: 'default',
+              minHeight: 0, // Allow flex child to shrink below content size
             }}
           >
-            {/* Ruler Container - Needs to be wider then view */}
+            {/* Wide content container for horizontal scrolling */}
             <div
               style={{
                 minWidth: `${contentWidth}px`,
                 display: 'flex',
                 flexDirection: 'column',
+                flex: 1, // Fill available vertical space
               }}
             >
               {/* Sticky Ruler */}
@@ -179,7 +243,10 @@ export const Timeline: React.FC<TimelineProps> = ({
                 className="ruler-container"
                 onClick={handleRulerClick}
                 style={{
-                  height: 'var(--ruler-height)',
+                  height: 'var(--ruler-height, 40px)',
+                  minHeight: 'var(--ruler-height, 40px)',
+                  maxHeight: 'var(--ruler-height, 40px)',
+                  boxSizing: 'border-box',
                   background: '#111',
                   position: 'sticky',
                   top: 0,
@@ -311,11 +378,11 @@ export const Timeline: React.FC<TimelineProps> = ({
                       pointerEvents: 'none',
                     }}
                   >
-                    {/* Handle Head */}
+                    {/* Handle Head - positioned at top of tracks */}
                     <div
                       style={{
                         position: 'absolute',
-                        top: '-40px',
+                        top: '0px',
                         left: '50%',
                         transform: 'translateX(-50%)',
                         height: '40px',

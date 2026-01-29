@@ -186,6 +186,12 @@ export default function App() {
     <div className="container">
       <h1>Simple WebAV Video Editor</h1>
       <div style={{ marginBottom: '20px' }}>
+        <a
+          href="/timeline_v3.html"
+          style={{ marginRight: '15px', color: '#00e5ff' }}
+        >
+          New: Timeline V3 (Lyric Video)
+        </a>
         <a href="/fps_stretcher.html" style={{ marginRight: '15px' }}>
           Go to FPS Stretcher Tool
         </a>
