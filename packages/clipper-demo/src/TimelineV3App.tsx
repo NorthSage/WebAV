@@ -672,13 +672,16 @@ export default function TimelineV3App() {
   };
 
   // Canvas container style: Constrain to aspect ratio within available space
+  // Canvas container style: Constrain to aspect ratio within available space
+  // We prioritize height constraint (height: 100%) because the editor viewport
+  // is typically landscape/widescreen (bounded vertically by timeline/header).
   const getCanvasContainerStyle = (): React.CSSProperties => {
     return {
       aspectRatio: `${aspectRatio}`,
       maxWidth: '100%',
       maxHeight: '100%',
-      width: aspectRatio >= 1 ? '100%' : 'auto',
-      height: aspectRatio < 1 ? '100%' : 'auto',
+      width: 'auto',
+      height: '100%',
       transform: `scale(${monitorScale / 100})`,
       transformOrigin: 'center center',
       transition: 'transform 0.1s ease-out',
