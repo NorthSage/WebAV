@@ -2,8 +2,7 @@ import { fal } from '@fal-ai/client';
 
 // Init FAL (Reuse logic from utils if possible, but safe to re-init)
 const initFal = () => {
-  const key = import.meta.env.VITE_FAL_KEY;
-  if (key) fal.config({ credentials: key });
+  fal.config({ proxyUrl: '/api/fal/proxy' });
 };
 
 // Types
@@ -65,8 +64,8 @@ async function transcribeAudio(audioUrl: string, language: string) {
 
 // 3. Reconcile (Gemini REST)
 async function reconcileLyrics(rawLyrics: string, transcription: any) {
-  const apiKey = import.meta.env.VITE_GOOGLE_API_KEY; // OR GOOGLE_API_KEY
-  if (!apiKey) throw new Error('Missing VITE_GOOGLE_API_KEY');
+  // const apiKey = import.meta.env.VITE_GOOGLE_API_KEY; // OR GOOGLE_API_KEY
+  // if (!apiKey) throw new Error('Missing VITE_GOOGLE_API_KEY');
 
   const segmentsPrompt = `
     You are a professional lyric synchronizer.
@@ -103,26 +102,23 @@ async function reconcileLyrics(rawLyrics: string, transcription: any) {
     }
     `;
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-preview:generateContent?key=${apiKey}`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [{ text: segmentsPrompt }],
-          },
-        ],
-        generationConfig: {
-          // responseMimeType: "application/json", // Removed: Preview model might truncate strict JSON
-          maxOutputTokens: 65536, // Attempt higher limit for Pro models
-        },
-      }),
+  const response = await fetch('/api/gemini', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
     },
-  );
+    body: JSON.stringify({
+      contents: [
+        {
+          parts: [{ text: segmentsPrompt }],
+        },
+      ],
+      generationConfig: {
+        // responseMimeType: "application/json", // Removed: Preview model might truncate strict JSON
+        maxOutputTokens: 65536, // Attempt higher limit for Pro models
+      },
+    }),
+  });
 
   if (!response.ok) {
     const err = await response.text();

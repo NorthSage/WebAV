@@ -3,12 +3,12 @@
 // Lazy initialization to prevent top-level crashes
 const initFal = () => {
   try {
-    const key = import.meta.env.VITE_FAL_KEY;
-    if (key) {
-      fal.config({ credentials: key });
-    } else {
-      console.warn('VITE_FAL_KEY is missing. Fal AI features will fail.');
-    }
+    // const key = import.meta.env.VITE_FAL_KEY;
+    // if (key) {
+    fal.config({ proxyUrl: '/api/fal/proxy' });
+    // } else {
+    //   console.warn('VITE_FAL_KEY is missing. Fal AI features will fail.');
+    // }
   } catch (e) {
     console.error('Failed to initialize Fal client:', e);
   }

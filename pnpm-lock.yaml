@@ -193,7 +193,44 @@ importers:
     devDependencies:
       '@typescript/lib-dom':
         specifier: npm:@types/web
-        version: '@types/web@0.0.249'
+        version: '@types/web@0.0.325'
+
+  packages/clipper-demo:
+    dependencies:
+      '@fal-ai/client':
+        specifier: ^1.7.0
+        version: 1.7.0
+      '@webav/av-canvas':
+        specifier: workspace:*
+        version: link:../av-canvas
+      '@webav/av-cliper':
+        specifier: workspace:*
+        version: link:../av-cliper
+      '@webav/av-recorder':
+        specifier: workspace:*
+        version: link:../av-recorder
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^18.2.0
+        version: 18.3.23
+      '@types/react-dom':
+        specifier: ^18.2.0
+        version: 18.3.7(@types/react@18.3.23)
+      '@vitejs/plugin-react':
+        specifier: ^4.0.0
+        version: 4.0.0(vite@4.5.2(@types/node@24.0.13)(less@4.2.0)(lightningcss@1.22.1)(sass@1.77.6)(terser@5.43.1))
+      typescript:
+        specifier: ^5.0.2
+        version: 5.8.3
+      vite:
+        specifier: ^4.3.0
+        version: 4.5.2(@types/node@24.0.13)(less@4.2.0)(lightningcss@1.22.1)(sass@1.77.6)(terser@5.43.1)
 
   packages/internal-utils:
     dependencies:
@@ -1380,6 +1417,10 @@ packages:
     resolution: {integrity: sha512-Ys+3g2TaW7gADOJzPt83SJtCDhMjndcDMFVQ/Tj9iA1BfJzFKD9mAUXT3OenpuPHbI6P/myECxRJrofUsDx/5g==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
+  '@fal-ai/client@1.7.0':
+    resolution: {integrity: sha512-lZ1KuLc4iqBalIqwlQGJLBD2pfAmWQqM8pvT2clqhU8FjPrZxLBNnAWiQsaB3b7GXzItSA1C6k5W8TfUJPT5eA==}
+    engines: {node: '>=18.0.0'}
+
   '@floating-ui/core@0.6.2':
     resolution: {integrity: sha512-jktYRmZwmau63adUG3GKOAVCofBXkk55S/zQ94XOorAHhwqFIOFAy1rSp2N0Wp6/tGbe9V3u/ExlGZypyY17rg==}
 
@@ -1567,6 +1608,10 @@ packages:
 
   '@microsoft/tsdoc@0.15.1':
     resolution: {integrity: sha512-4aErSrCR/On/e5G2hDP0wjooqDdauzEbIq8hIkIe5pXV0rtWJZvdCEKL0ykZxex+IxIwBp0eGeV48hQN07dXtw==}
+
+  '@msgpack/msgpack@3.1.3':
+    resolution: {integrity: sha512-47XIizs9XZXvuJgoaJUIE2lFoID8ugvc0jzSHP+Ptfk8nTbnR8g788wv48N03Kx0UkAv559HWRQ3yzOgzlRNUA==}
+    engines: {node: '>= 18'}
 
   '@nicolo-ribaudo/eslint-scope-5-internals@5.1.1-v1':
     resolution: {integrity: sha512-54/JRvkLIzzDWshCWfuhadfrfZVPiElY8Fcgmg1HroEly/EDSszzhBAsarCux+D/kOslTRquNzuyGSmUSTTHGg==}
@@ -2224,8 +2269,8 @@ packages:
   '@types/use-sync-external-store@0.0.3':
     resolution: {integrity: sha512-EwmlvuaxPNej9+T4v5AuBPJa2x2UOJVdjCtDHgcDqitUeOtjnJKJ+apYjVcAoBEMjKW1VVFGZLUb5+qqa09XFA==}
 
-  '@types/web@0.0.249':
-    resolution: {integrity: sha512-PzYylk5MofTsZj3Znc6T9xuYcLJXabYeAsTKsAzXudqpGdj9z4sYpKJruxpMUZFS+hdGgfDXptht1Yu8y4W0dw==}
+  '@types/web@0.0.325':
+    resolution: {integrity: sha512-5OLPWDzq5IrCr5Br6fTErgZdaqM9sWlK5OxIb2xRRQaKMzFgC4vRLL8Fl1GeLspM+YPzYzkheiEMx1s+ZsCjfg==}
 
   '@types/which@2.0.2':
     resolution: {integrity: sha512-113D3mDkZDjo+EeUEHCFy0qniNc1ZpecGiAU7WSo7YDoSzolZIQKpYFHrPpjkB2nuyahcKfrmLXeQlh7gqJYdw==}
@@ -4414,6 +4459,10 @@ packages:
     resolution: {integrity: sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q==}
     engines: {node: '>=0.8.x'}
 
+  eventsource-parser@1.1.2:
+    resolution: {integrity: sha512-v0eOBUbiaFojBu2s2NPBfYUoRR9GjcDNvCXVaqEf5vVfpIAh9f8RCo4vXTP8c63QRKCFwoLpMpTdPwwhEKVgzA==}
+    engines: {node: '>=14.18'}
+
   evp_bytestokey@1.0.3:
     resolution: {integrity: sha512-/f2Go4TognH/KvCISP7OUsHn85hT9nUkxxA9BEWxFn+Oj9o8ZNLm/40hdlgSLyuOimsrTKLUMEorQexp/aPQeA==}
 
@@ -5178,6 +5227,7 @@ packages:
 
   intersection-observer@0.12.2:
     resolution: {integrity: sha512-7m1vEcPCxXYI8HqnL8CKI6siDyD+eIWSwgB3DZA+ZTogxk9I4CDnj4wilt9x/+/QbHI4YG5YZNmC6458/e9Ktg==}
+    deprecated: The Intersection Observer polyfill is no longer needed and can safely be removed. Intersection Observer has been Baseline since 2019.
 
   intl-format-cache@4.3.1:
     resolution: {integrity: sha512-OEUYNA7D06agqPOYhbTkl0T8HA3QKSuwWh1HiClEnpd9vw7N+3XsQt5iZ0GUEchp5CW1fQk/tary+NsbF3yQ1Q==}
@@ -7892,6 +7942,9 @@ packages:
   ripemd160@2.0.2:
     resolution: {integrity: sha512-ii4iagi25WusVoiC4B4lq7pbXfAp3D9v5CwfkY33vffw2+pkDjY1D8GaN7spsxvCSx8dkPqOZCEZyfxcmJG2IA==}
 
+  robot3@0.4.1:
+    resolution: {integrity: sha512-hzjy826lrxzx8eRgv80idkf8ua1JAepRc9Efdtj03N3KNJuznQCPlyCJ7gnUmDFwZCLQjxy567mQVKmdv2BsXQ==}
+
   rollup-plugin-visualizer@5.9.0:
     resolution: {integrity: sha512-bbDOv47+Bw4C/cgs0czZqfm8L82xOZssk4ayZjG40y9zbXclNk7YikrZTDao6p7+HDiGxrN0b65SgZiVm9k1Cg==}
     engines: {node: '>=14'}
@@ -9199,6 +9252,7 @@ packages:
   whatwg-encoding@3.1.1:
     resolution: {integrity: sha512-6qN4hJdMwfYBtE3YBTTHhoeuUrDBPZmbQaxWAqSALV/MeEnR5z1xd8UKud2RAkFoPkmB+hli1TZSnyi84xz1vQ==}
     engines: {node: '>=18'}
+    deprecated: Use @exodus/bytes instead for a more spec-conformant and faster implementation
 
   whatwg-fetch@3.6.20:
     resolution: {integrity: sha512-EqhiFU6daOA8kpjOWTL0olhVOF3i7OrFzSYiGsEMB8GcXS+RrzauAERX65xMeNWVqxA6HXH2m69Z9LaKKdisfg==}
@@ -10747,6 +10801,12 @@ snapshots:
 
   '@eslint/js@8.57.0': {}
 
+  '@fal-ai/client@1.7.0':
+    dependencies:
+      '@msgpack/msgpack': 3.1.3
+      eventsource-parser: 1.1.2
+      robot3: 0.4.1
+
   '@floating-ui/core@0.6.2': {}
 
   '@floating-ui/core@1.6.7':
@@ -11038,6 +11098,8 @@ snapshots:
 
   '@microsoft/tsdoc@0.15.1': {}
 
+  '@msgpack/msgpack@3.1.3': {}
+
   '@nicolo-ribaudo/eslint-scope-5-internals@5.1.1-v1':
     dependencies:
       eslint-scope: 5.1.1
@@ -11306,7 +11368,7 @@ snapshots:
 
   '@stylelint/postcss-css-in-js@0.38.0(postcss-syntax@0.36.2(postcss@8.5.6))(postcss@8.5.6)':
     dependencies:
-      '@babel/core': 7.23.6
+      '@babel/core': 7.28.0
       postcss: 8.5.6
       postcss-syntax: 0.36.2(postcss@8.5.6)
     transitivePeerDependencies:
@@ -11701,7 +11763,7 @@ snapshots:
 
   '@types/use-sync-external-store@0.0.3': {}
 
-  '@types/web@0.0.249': {}
+  '@types/web@0.0.325': {}
 
   '@types/which@2.0.2': {}
 
@@ -12252,6 +12314,16 @@ snapshots:
       '@babel/plugin-transform-react-jsx-source': 7.24.7(@babel/core@7.28.0)
       react-refresh: 0.14.2
       vite: 4.5.2(@types/node@22.16.3)(less@4.1.3)(lightningcss@1.22.1)(sass@1.77.6)(terser@5.43.1)
+    transitivePeerDependencies:
+      - supports-color
+
+  '@vitejs/plugin-react@4.0.0(vite@4.5.2(@types/node@24.0.13)(less@4.2.0)(lightningcss@1.22.1)(sass@1.77.6)(terser@5.43.1))':
+    dependencies:
+      '@babel/core': 7.28.0
+      '@babel/plugin-transform-react-jsx-self': 7.24.7(@babel/core@7.28.0)
+      '@babel/plugin-transform-react-jsx-source': 7.24.7(@babel/core@7.28.0)
+      react-refresh: 0.14.2
+      vite: 4.5.2(@types/node@24.0.13)(less@4.2.0)(lightningcss@1.22.1)(sass@1.77.6)(terser@5.43.1)
     transitivePeerDependencies:
       - supports-color
 
@@ -14756,6 +14828,8 @@ snapshots:
   events-okam@3.3.0: {}
 
   events@3.3.0: {}
+
+  eventsource-parser@1.1.2: {}
 
   evp_bytestokey@1.0.3:
     dependencies:
@@ -18983,6 +19057,8 @@ snapshots:
       hash-base: 3.1.0
       inherits: 2.0.4
 
+  robot3@0.4.1: {}
+
   rollup-plugin-visualizer@5.9.0(rollup@3.29.5):
     dependencies:
       open: 8.4.2
@@ -20364,6 +20440,19 @@ snapshots:
       '@types/node': 22.16.3
       fsevents: 2.3.3
       less: 4.1.3
+      lightningcss: 1.22.1
+      sass: 1.77.6
+      terser: 5.43.1
+
+  vite@4.5.2(@types/node@24.0.13)(less@4.2.0)(lightningcss@1.22.1)(sass@1.77.6)(terser@5.43.1):
+    dependencies:
+      esbuild: 0.18.20
+      postcss: 8.5.6
+      rollup: 3.29.5
+    optionalDependencies:
+      '@types/node': 24.0.13
+      fsevents: 2.3.3
+      less: 4.2.0
       lightningcss: 1.22.1
       sass: 1.77.6
       terser: 5.43.1
