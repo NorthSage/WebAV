@@ -64,6 +64,20 @@ const falProxyPlugin = (env) => ({
           proxyRes.pipe(res);
         });
 
+        // Set timeout to 5 minutes (300,000 ms) for long-running AI tasks
+        proxyReq.setTimeout(300000, () => {
+          console.error('>> [FalProxy] Timeout after 300s');
+          proxyReq.destroy();
+          if (!res.headersSent) {
+            res.writeHead(504, { 'Content-Type': 'application/json' });
+            res.end(
+              JSON.stringify({
+                error: 'Gateway Timeout: Fal AI took too long to respond.',
+              }),
+            );
+          }
+        });
+
         proxyReq.on('error', (err) => {
           console.error('>> [FalProxy] Error:', err);
           if (!res.headersSent) {
